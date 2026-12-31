@@ -1460,7 +1460,7 @@ document.addEventListener('click', async e => {
   else if ('connect' in d) connect();
   else if ('beep' in d) beep();
   else if ('refresh' in d) location.reload();
-  else if (d.pack) putOn(+d.pack);
+  else if (d.pack) putOn(+d.pack, 'typed' in d);
   else if (d.stick) toStick(+d.stick);
   else if (d.aside) writeStick(d.aside === '1');
   else if (d.each) saveEach(+d.each);
@@ -1609,7 +1609,7 @@ addEventListener('resize', () => { if ($('#codes').open) drawCodes(); });
 /* ---- changes sent by Claude ----
    A small public file lists ready-made changes. The page looks for a new one every half minute
    while it's open, and nothing goes on the drums until you press the button. */
-const APP = 11, PROJECT = 'TomIndi/opensurf', BRANCH = 'dtx700', RAW = `https://raw.githubusercontent.com/${PROJECT}/`, sent = { packs: [], id: '', app: 0, on: '', misses: 0, says: '', at: '', from: window.dtxLive || `${RAW}${BRANCH}/`, asked: 0 };
+const APP = 12, PROJECT = 'TomIndi/opensurf', BRANCH = 'dtx700', RAW = `https://raw.githubusercontent.com/${PROJECT}/`, sent = { packs: [], id: '', app: 0, on: '', misses: 0, says: '', at: '', from: window.dtxLive || `${RAW}${BRANCH}/`, asked: 0 };
 async function lookForChanges() {
   sent.asked = Date.now(); let at = '';
   try { const r = await fetch(`https://api.github.com/repos/${PROJECT}/commits/${BRANCH}?${Date.now()}`, { headers: { Accept: 'application/vnd.github.sha' }, cache: 'no-store' }); at = r.ok ? (await r.text()).trim() : ''; if (!/^[0-9a-f]{40}$/.test(at)) at = ''; } catch (e) { /* fall back to the branch, which can be five minutes behind */ }
@@ -1632,11 +1632,13 @@ function renderSent() {
 const picked = p => p.choices[sent.pick || 0] || p.choices[0];
 function wavePack(p, i) {
   const c = picked(p), [one, two] = c.files, at = sent.at2 || {}, box = (k, name, n) => `<label class="spot"><b>${esc(name)}</b> <input type="number" data-spot="${k}" min="1" max="500" value="${at[k] || n || ''}" aria-label="Number of ${esc(name)}"><button class="btn quiet" type="button" data-hear="${k}">Hear it</button></label>`;
-  return `<div class="pack tall"><p><b>From Claude: ${esc(p.name)}</b></p><p>${esc(p.what || '')}</p><ol class="bare">
+  const top = `<p><b>From Claude: ${esc(p.name)}</b></p><p>${esc(p.what || '')}</p>`, steps = `<ol class="bare">
     <li><select data-pickset="${i}" aria-label="Which set">${p.choices.map((x, k) => `<option value="${k}"${x === c ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select><br>Plug your USB stick into this computer.<br>${window.showDirectoryPicker ? `<button class="btn" type="button" data-stick="${i}">Write the sounds onto the stick</button><span class="soft">Pick the stick itself, not a folder on it, then allow the change.</span><br><button class="plain" type="button" data-each="${i}">Or save them to downloads and copy them yourself</button>` : `<button class="btn" type="button" data-each="${i}">Save the sounds</button><span class="soft">Then copy all ${c.files.length} to the top of the stick, not inside a folder.</span>`}</li>
     <li>Put the stick in the module. MENU, Wave, Job, <b>ImportAll</b>, then F3 and confirm.</li>
     <li>On the module, open MENU, Kit, Voice and hit the closed hat. Set VoiceCategory to Wave, turn the dial until you find these two names, and type the number in front of each.<div class="finder">${box('one', one, p.start)}${box('two', two, p.start && p.start + 1)}</div></li>
-    <li><button class="btn" type="button" data-pack="${i}" ${ed.job ? 'disabled' : ''}>Put them on this kit</button></li></ol></div>`;
+    <li><button class="btn ${c.numbers ? 'quiet' : ''}" type="button" data-pack="${i}" data-typed ${ed.job ? 'disabled' : ''}>Put them on this kit</button></li></ol>`;
+  // Once it's known where a set landed on this module, there's nothing left to load or type
+  return `<div class="pack tall">${top}${c.numbers ? `<p>The ${esc(c.name.replace(/^\d+\. /, ''))} set is already on your module, so there\u2019s nothing to load. This goes on <b>${esc(mod.name)}</b>, the kit that\u2019s showing now.</p><div class="row"><button class="btn" type="button" data-pack="${i}" ${ed.job ? 'disabled' : ''}>Put them on this kit</button></div><details data-load${sent.load ? ' open' : ''}><summary>Load again, or try another set</summary>${steps}</details>` : steps}</div>`;
 }
 const spot = k => Math.round(+$(`[data-spot=${k}]`)?.value) || 0;
 // The module takes files in whatever order the stick holds them. That's in order, except the first can end up last.
@@ -1672,11 +1674,15 @@ async function writeStick(aside) {
 async function saveEach(i) {
   const c = picked(sent.packs[i]); try { saying('Getting the sounds.'); const files = await packFiles(c); let k = 0; for (const f of files) { saying(`Saving ${++k} of ${files.length}. If the browser asks, allow multiple downloads.`); await saveFile(f.name, new Blob([await f.arrayBuffer()], { type: 'audio/wav' })); await pause(350); } saying(`All ${files.length} are in your downloads. Copy them to the top of the USB stick.`); } catch (e) { saying(`That didn\u2019t work: ${e.message}. Try again.`); }
 }
-async function putWavesOn(p) {
-  const c = picked(p), n = c.files.length, one = spot('one'), two = spot('two'), top = Math.max(one, two + n - 2); sent.at2 = { one, two };
-  if (!one || !two || one === two || top > 500) return saying(`Type the numbers the module shows in front of ${c.files[0]} and ${c.files[1]}.`);
-  if (one > two && one !== two + n - 1 || one < two && two !== one + 1) return saying(`Those two don\u2019t line up. ${c.files[1]} is normally the next number after ${c.files[0]}. Check them again, or tell Claude both numbers.`);
-  sent.says = ''; clearTimeout(scratch.tidy); await tidyScratch(); await job('Putting the new sounds on.', async () => { const ok = await mod.putWaves(c.rows, landed(n, one, two), (d, t) => tell(`Putting the new sounds on, ${d} of ${t}.`)); await openKit(); sent.says = ok ? 'They\u2019re on. Play them, then press STORE on the module to keep them. Undo my changes takes them off.' : 'The module didn\u2019t take all of it. Press Undo my changes, then try again.'; return sent.says; }); renderSent();
+async function putWavesOn(p, typed) {
+  const c = picked(p), n = c.files.length; let numbers = !typed && c.numbers;
+  if (!numbers) {
+    const one = spot('one'), two = spot('two'), top = Math.max(one, two + n - 2); sent.at2 = { one, two };
+    if (!one || !two || one === two || top > 500) return saying(`Type the numbers the module shows in front of ${c.files[0]} and ${c.files[1]}.`);
+    if (one > two && one !== two + n - 1 || one < two && two !== one + 1) return saying(`Those two don\u2019t line up. ${c.files[1]} is normally the next number after ${c.files[0]}. Check them again, or tell Claude both numbers.`);
+    numbers = landed(n, one, two);
+  }
+  sent.says = ''; clearTimeout(scratch.tidy); await tidyScratch(); await job('Putting the new sounds on.', async () => { const ok = await mod.putWaves(c.rows, numbers, (d, t) => tell(`Putting the new sounds on, ${d} of ${t}.`)); await openKit(); sent.says = ok ? 'They\u2019re on. Play them, then press STORE on the module to keep them. Undo my changes takes them off.' : 'The module didn\u2019t take all of it. Press Undo my changes, then try again.'; return sent.says; }); renderSent();
 }
 // Plays any imported sound by its number, on a note no pad uses.
 const scratch = { mod: null, note: 0, was: null, tidy: 0, line: Promise.resolve() };
@@ -1690,11 +1696,13 @@ function hearWave(n) {
   });
 }
 function hear2(k) { const n = spot(k); sent.at2 = { ...sent.at2, [k]: n }; if (n >= 1 && n <= 500) hearWave(n); }
-async function putOn(i) { if (sent.packs[i]?.choices) return real() && putWavesOn(sent.packs[i]); const p = sent.packs[i]; if (!p || !real()) return; sent.says = ''; await applyList(p.settings, x => { sent.says = x; if (!/Not accepted/.test(x)) sent.on = p.name; }); renderSent(); }
+async function putOn(i, typed) { if (sent.packs[i]?.choices) return real() && putWavesOn(sent.packs[i], typed); const p = sent.packs[i]; if (!p || !real()) return; sent.says = ''; await applyList(p.settings, x => { sent.says = x; if (!/Not accepted/.test(x)) sent.on = p.name; }); renderSent(); }
 // GitHub allows 60 looks an hour from one connection, so: every minute and a half, and when you come back to the page.
 if (!framed) { setInterval(() => { if (!document.hidden && view === 'edit' && sent.misses < 4) lookForChanges(); }, 90000); addEventListener('focus', () => { if (Date.now() - sent.asked > 20000) lookForChanges(); }); setTimeout(lookForChanges, 1200); }
 
 document.addEventListener('change', e => { const d = e.target.dataset; if ('pickset' in d) { sent.pick = +e.target.value; sent.says = ''; renderSent(); } else if ('spot' in d) sent.at2 = { ...sent.at2, [d.spot]: +e.target.value || 0 }; });
+
+document.addEventListener('toggle', e => { if (e.target.dataset && 'load' in e.target.dataset) sent.load = e.target.open; }, true);
 
 /* ------------------------------------------------------------------
    11. THE LIVE EDITOR
