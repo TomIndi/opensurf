@@ -99,7 +99,7 @@ border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' w
 .tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border-radius:8px;overflow:hidden;margin-bottom:14px}.tabs button{border:0;min-height:52px;cursor:pointer;font-weight:750;color:#1d1115;line-height:1.15;border-bottom:6px solid transparent}.tabs .c3,.tabs .c4{color:#fff}.tabs span{display:block;font-size:13px;font-weight:500}.tabs [aria-pressed=true]{border-bottom-color:var(--brass)}
 .tabs .c1{background:var(--s1)}.tabs .c2{background:var(--s2)}.tabs .c3{background:var(--s3)}.tabs .c4{background:var(--s4)}
 .ask .steps{margin:0;width:min(100%,46em)}.ask .steps .row{margin-top:10px}.steps #line{width:min(100%,24em);font-variant-numeric:tabular-nums}.ask .steps p{margin:0}.ask .steps .soft:not(:empty){margin-top:8px}.link{text-decoration:underline;cursor:pointer}.link:focus-within{outline:3px solid var(--brass);outline-offset:3px}
-.pack{display:flex;gap:14px;align-items:center;justify-content:space-between;justify-self:stretch}.pack p{margin:0}.pack .btn{flex:none}
+.pack{display:flex;gap:14px;align-items:center;justify-content:space-between;justify-self:stretch}.pack.tall{display:grid;justify-content:stretch}.bare{margin:0;padding-left:1.3em;display:grid;gap:10px}.bare .btn{margin-right:8px}.pack p{margin:0}.pack .btn{flex:none}
 #codes{width:100vw;height:100vh;max-width:none;max-height:none;margin:0;border:0;padding:12px;background:#fff;color:#111;overflow:auto}#codes .codebar{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:center;margin-bottom:12px}#codes p{margin:0;max-width:none}#codes .btn.quiet{background:#fff;color:#111;border-color:#111}#codegrid{display:grid;gap:16px;justify-content:center}#codes canvas{display:block;image-rendering:pixelated}
 .feel{border-top:2px solid var(--line);padding-top:16px}.ask{max-width:1240px;margin:0 auto;padding:0 16px 56px}.ask>div{background:var(--tint);border-radius:12px;padding:22px clamp(16px,3vw,32px);display:grid;gap:12px;justify-items:start}
 </style>
@@ -978,6 +978,8 @@ const KIT_BLOCKS = [[0x14, 0, 0], [0x14, 0x10, 0], [0x14, 0x20, 0], [0x14, 0x30,
 // Settings that belong to the module rather than a kit, as found on a real DTX700
 const SYSTEM_BLOCKS = [[0, 0, 0], [0, 0x20, 0], ...Array.from({ length: 36 }, (_, n) => [2, n, 0]), [0x20, 0, 0], ...Array.from({ length: 12 }, (_, p) => [0x21, p, 0]), [0x28, 0, 0], [0x2A, 0, 0], ...Array.from({ length: 6 }, (_, n) => [0x2B, n, 0])];
 
+// Extra layers take notes from 60 up first. Drum software usually expects its toms and cymbals below that.
+const NOTE_ORDER = Array.from({ length: LIMIT.lastNote - LIMIT.firstNote + 1 }, (_, i) => LIMIT.firstNote + i).sort((a, b) => (b >= 60) - (a >= 60) || a - b);
 function voiceOf(b) {                        // bytes -> { cat, num }; cat 14 is an imported wave
   if (b[0] === WAVE_BANK) return { cat: 14, num: (b[1] & 3) * 128 + b[2] + 1 };
   if (b[0] === DRUM_BANK && b[1] < 13) return { cat: b[1], num: b[2] };
@@ -1007,7 +1009,7 @@ Object.assign(Module.prototype, {
     const out = []; for (let l = 0; l < 4; l++) { const at = this.slot(Z[id].index, l); if (at >= 0 && this.map[at + 3]) out.push({ slot: l, at, note: this.map[at + 3], lo: this.map[at + 5] || 1, hi: this.map[at + 6] }); }
     return out;
   },
-  spareNote() { const used = new Set(); for (const z of ZONES) for (let l = 0; l < 4; l++) used.add(this.map[this.slot(z.index, l) + 3]); for (let n = LIMIT.firstNote; n <= LIMIT.lastNote; n++) if (!used.has(n)) return n; return 0; },
+  spareNote() { const used = new Set(); for (const z of ZONES) for (let l = 0; l < 4; l++) used.add(this.map[this.slot(z.index, l) + 3]); return NOTE_ORDER.find(n => !used.has(n)) || 0; },
   setRange(id, slot, lo, hi) { const at = this.slot(Z[id].index, slot); return this.edit([0x16, 0, 0], m => { m[at + 5] = lo <= 1 ? 0 : lo; m[at + 6] = hi; }); },
   async splitRanges(id) { const L = this.layers(id), cuts = CUTS[L.length]; return this.edit([0x16, 0, 0], m => L.forEach((l, i) => { m[l.at + 5] = i ? cuts[i - 1] + 1 : 0; m[l.at + 6] = i < L.length - 1 ? cuts[i] : 127; })); },
   async addLayer(id) {
@@ -1019,6 +1021,24 @@ Object.assign(Module.prototype, {
   dropLayer(id, slot) { const at = this.slot(Z[id].index, slot); return this.edit([0x16, 0, 0], m => { m[at + 3] = 0; }); },
   sharedWith(id, note) { return (this.zoneOf[note] || []).filter(z => z !== id); },
   play(note, vel) { this.out.send([0x99, note, vel]); setTimeout(() => { try { this.out.send([0x89, note, 0]); } catch (e) { /* unplugged */ } }, 250); },
+
+  // Puts imported waves on some pads and leaves the rest of the kit alone. Each row is one layer: zone, strengths, wave, volume, and what it cuts.
+  async putWaves(rows, first, tick) {
+    await this.refresh(); const zones = [...new Set(rows.map(r => r.zone))], taken = new Set(), spare = [], map = [...this.map]; let done = 0, bad = 0;
+    for (const z of ZONES) for (let l = 0; l < 4; l++) { const n = this.map[this.slot(z.index, l) + 3]; if (n && !(zones.includes(z.id) && l)) taken.add(n); }
+    for (const n of NOTE_ORDER) if (!taken.has(n)) spare.push(n);
+    if (rows.length - zones.length > spare.length) throw new Error('This kit has no notes left for that many layers.');
+    for (const id of zones) {
+      const mine = rows.filter(r => r.zone === id), from = this.map.slice(this.slot(Z[id].index, 0), this.slot(Z[id].index, 0) + 8), base = from[3] || Z[id].note, like = await this.read(this.voice(base));
+      for (let l = 0; l < 4; l++) {
+        const at = this.slot(Z[id].index, l), r = mine[l]; if (!r) { map[at + 3] = 0; continue; }
+        const note = l ? spare.shift() : base, w = first - 1 + r.wave; map.splice(at, 8, 0, 0, from[2], note, from[4], r.lo <= 1 ? 0 : r.lo, r.hi, 0);
+        const ok = like && await this.edit(this.voice(note), b => { like.forEach((x, i) => { b[i] = x; }); b.splice(0, 4, WAVE_BANK, w >> 7, w & 127, r.level); b[8] = 18; b[9] = 96; for (let i = 12; i <= 16; i++) b[i] = 64; b[19] = r.cut; });
+        if (!ok) bad++; tick?.(++done, rows.length + 1);
+      }
+    }
+    const ok = await this.edit([0x16, 0, 0], m => map.forEach((x, i) => { m[i] = x; })); return ok && !bad;
+  },
 
   // Kits 1 to 60. The bank numbers are in Yamaha's Data List.
   async selectKit(n) {
@@ -1439,6 +1459,7 @@ document.addEventListener('click', async e => {
   else if ('beep' in d) beep();
   else if ('refresh' in d) location.reload();
   else if (d.pack) putOn(+d.pack);
+  else if (d.zip) getZip(+d.zip);
   else if ('setup' in d) runSetup();
   else if (d.check) checkStep(d.check);
   else if (d.foot && pedal.raw != null) { pedal.foot[d.foot] = pedal.raw; pedal.cc(pedal.raw, performance.now()); showPedal(); }
@@ -1583,7 +1604,7 @@ addEventListener('resize', () => { if ($('#codes').open) drawCodes(); });
 /* ---- changes sent by Claude ----
    A small public file lists ready-made changes. The page looks for a new one every half minute
    while it's open, and nothing goes on the drums until you press the button. */
-const APP = 5, LIVE = window.dtxLive || 'https://raw.githubusercontent.com/TomIndi/opensurf/dtx700/', sent = { packs: [], id: '', app: 0, on: '', misses: 0, says: '' };
+const APP = 6, LIVE = window.dtxLive || 'https://raw.githubusercontent.com/TomIndi/opensurf/dtx700/', sent = { packs: [], id: '', app: 0, on: '', misses: 0, says: '' };
 async function lookForChanges() {
   try {
     const r = await fetch(`${LIVE}changes.json?${Date.now()}`, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status);
@@ -1593,11 +1614,20 @@ async function lookForChanges() {
 function renderSent() {
   const box = $('#packs'), old = sent.app > APP; box.hidden = !old && !(real() && sent.packs.length); if (box.hidden) return;
   const h = (old ? '<div class="pack"><p><b>There\u2019s a newer version of this page.</b></p><button class="btn" type="button" data-refresh>Refresh</button></div>' : '')
-    + (real() ? sent.packs.map((p, i) => { const other = p.kit && p.kit !== mod.name; return `<div class="pack"><div><p><b>From Claude: ${esc(p.name)}</b></p><p>${esc(p.what || '')}</p>${other ? `<p class="soft">Made for ${esc(p.kit)}. Turn the module to that kit first.</p>` : ''}</div><button class="btn" type="button" data-pack="${i}" ${other || ed.job || sent.on === p.name ? 'disabled' : ''}>${sent.on === p.name ? 'It\u2019s on' : 'Put it on'}</button></div>`; }).join('') : '')
+    + (real() ? sent.packs.map((p, i) => { if (p.zip) return wavePack(p, i); const other = p.kit && p.kit !== mod.name; return `<div class="pack"><div><p><b>From Claude: ${esc(p.name)}</b></p><p>${esc(p.what || '')}</p>${other ? `<p class="soft">Made for ${esc(p.kit)}. Turn the module to that kit first.</p>` : ''}</div><button class="btn" type="button" data-pack="${i}" ${other || ed.job || sent.on === p.name ? 'disabled' : ''}>${sent.on === p.name ? 'It\u2019s on' : 'Put it on'}</button></div>`; }).join('') : '')
     + (sent.says ? `<p class="soft" role="status">${esc(sent.says)}</p>` : '');
   if (box.innerHTML !== h) keepFocus(() => { box.innerHTML = h; });
 }
-async function putOn(i) { const p = sent.packs[i]; if (!p || !real()) return; sent.says = ''; await applyList(p.settings, x => { sent.says = x; if (!/Not accepted/.test(x)) sent.on = p.name; }); renderSent(); }
+// Real recordings: they reach the module on the stick, then the cable puts them on the pads.
+function wavePack(p, i) {
+  return `<div class="pack tall"><p><b>From Claude: ${esc(p.name)}</b></p><p>${esc(p.what || '')}</p><ol class="bare"><li><button class="btn quiet" type="button" data-zip="${i}">Get the files</button> Unzip them and copy them to the top of your USB stick, not inside a folder.</li><li>Put the stick in the module. MENU, Wave, Job, Import All, then EXECUTE.</li><li>In MENU, Wave, find <b>${esc(p.first)}</b>. What number is it? <input type="number" id="wave${i}" min="1" max="${501 - p.count}" value="${sent.first || 1}" aria-label="Number of ${esc(p.first)}" style="width:5em"></li><li><button class="btn" type="button" data-pack="${i}" ${ed.job ? 'disabled' : ''}>Put them on this kit</button></li></ol></div>`;
+}
+async function getZip(i) { const p = sent.packs[i]; sent.says = 'Getting the files.'; renderSent(); try { const r = await fetch(`${LIVE}${p.zip}?${Date.now()}`, { cache: 'no-store' }); if (!r.ok) throw 0; sent.says = await saveFile(p.save || p.zip, await r.blob()); } catch (e) { sent.says = 'They didn\u2019t download. Check this computer is online and try again.'; } renderSent(); }
+async function putWavesOn(p, i) {
+  const n = Math.round(+$('#wave' + i).value) || 0; if (n < 1 || n > 501 - p.count) { sent.says = 'Type the number the module shows beside the first file.'; return renderSent(); }
+  sent.first = n; sent.says = ''; await job('Putting the new sounds on.', async () => { const ok = await mod.putWaves(p.rows, n, (d, t) => tell(`Putting the new sounds on, ${d} of ${t}.`)); await openKit(); sent.says = ok ? 'They\u2019re on. Play them, then press STORE on the module to keep them. Undo my changes takes them off.' : 'The module didn\u2019t take all of it. Press Undo my changes, then try again.'; return sent.says; }); renderSent();
+}
+async function putOn(i) { if (sent.packs[i]?.zip) return real() && putWavesOn(sent.packs[i], i); const p = sent.packs[i]; if (!p || !real()) return; sent.says = ''; await applyList(p.settings, x => { sent.says = x; if (!/Not accepted/.test(x)) sent.on = p.name; }); renderSent(); }
 if (!framed) { setInterval(() => { if (!document.hidden && view === 'edit' && sent.misses < 4) lookForChanges(); }, 30000); addEventListener('focus', () => { if (sent.misses < 4) lookForChanges(); }); setTimeout(lookForChanges, 1500); }
 
 /* ------------------------------------------------------------------
