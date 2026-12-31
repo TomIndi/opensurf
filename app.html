@@ -99,7 +99,7 @@ border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' w
 .tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border-radius:8px;overflow:hidden;margin-bottom:14px}.tabs button{border:0;min-height:52px;cursor:pointer;font-weight:750;color:#1d1115;line-height:1.15;border-bottom:6px solid transparent}.tabs .c3,.tabs .c4{color:#fff}.tabs span{display:block;font-size:13px;font-weight:500}.tabs [aria-pressed=true]{border-bottom-color:var(--brass)}
 .tabs .c1{background:var(--s1)}.tabs .c2{background:var(--s2)}.tabs .c3{background:var(--s3)}.tabs .c4{background:var(--s4)}
 .ask .steps{margin:0;width:min(100%,46em)}.ask .steps .row{margin-top:10px}.steps #line{width:min(100%,24em);font-variant-numeric:tabular-nums}.ask .steps p{margin:0}.ask .steps .soft:not(:empty){margin-top:8px}.link{text-decoration:underline;cursor:pointer}.link:focus-within{outline:3px solid var(--brass);outline-offset:3px}
-.pack{display:flex;gap:14px;align-items:center;justify-content:space-between;justify-self:stretch}.pack.tall{display:grid;justify-content:stretch}.bare{margin:0;padding-left:1.3em;display:grid;gap:10px}.bare .btn{margin-right:8px}.pack p{margin:0}.pack .btn{flex:none}
+.pack{display:flex;gap:14px;align-items:center;justify-content:space-between;justify-self:stretch}.pack.tall{display:grid;justify-content:stretch}.bare{margin:0;padding-left:1.3em;display:grid;gap:10px}.bare .btn{margin:6px 10px 0 0}.plain{background:none;border:0;padding:12px 0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer;text-align:left}.pack p{margin:0}.pack .btn{flex:none}
 #codes{width:100vw;height:100vh;max-width:none;max-height:none;margin:0;border:0;padding:12px;background:#fff;color:#111;overflow:auto}#codes .codebar{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:center;margin-bottom:12px}#codes p{margin:0;max-width:none}#codes .btn.quiet{background:#fff;color:#111;border-color:#111}#codegrid{display:grid;gap:16px;justify-content:center}#codes canvas{display:block;image-rendering:pixelated}
 .feel{border-top:2px solid var(--line);padding-top:16px}.ask{max-width:1240px;margin:0 auto;padding:0 16px 56px}.ask>div{background:var(--tint);border-radius:12px;padding:22px clamp(16px,3vw,32px);display:grid;gap:12px;justify-items:start}
 </style>
@@ -1249,7 +1249,7 @@ async function saveFile(name, data) {
     if (!downloads) return 'Saving isn’t available in this view. Open the page in a browser on your computer.';
     try { await downloads.save({ filename: name, data }); return 'Saved.'; } catch (e) { return e.code === 'declined' ? 'Not saved.' : 'That didn’t save. Open the page in a browser on your computer and try again.'; }
   }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); return 'Saved to your downloads.';
+  const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e5); return 'Saved to your downloads.';
 }
 async function saveCopy(msg) {
   msg.textContent = 'Getting it ready.';
@@ -1459,7 +1459,8 @@ document.addEventListener('click', async e => {
   else if ('beep' in d) beep();
   else if ('refresh' in d) location.reload();
   else if (d.pack) putOn(+d.pack);
-  else if (d.zip) getZip(+d.zip);
+  else if (d.stick) toStick(+d.stick);
+  else if (d.each) saveEach(+d.each);
   else if ('setup' in d) runSetup();
   else if (d.check) checkStep(d.check);
   else if (d.foot && pedal.raw != null) { pedal.foot[d.foot] = pedal.raw; pedal.cc(pedal.raw, performance.now()); showPedal(); }
@@ -1604,7 +1605,7 @@ addEventListener('resize', () => { if ($('#codes').open) drawCodes(); });
 /* ---- changes sent by Claude ----
    A small public file lists ready-made changes. The page looks for a new one every half minute
    while it's open, and nothing goes on the drums until you press the button. */
-const APP = 7, PROJECT = 'TomIndi/opensurf', BRANCH = 'dtx700', RAW = `https://raw.githubusercontent.com/${PROJECT}/`, sent = { packs: [], id: '', app: 0, on: '', misses: 0, says: '', at: '', from: window.dtxLive || `${RAW}${BRANCH}/`, asked: 0 };
+const APP = 8, PROJECT = 'TomIndi/opensurf', BRANCH = 'dtx700', RAW = `https://raw.githubusercontent.com/${PROJECT}/`, sent = { packs: [], id: '', app: 0, on: '', misses: 0, says: '', at: '', from: window.dtxLive || `${RAW}${BRANCH}/`, asked: 0 };
 async function lookForChanges() {
   sent.asked = Date.now(); let at = '';
   try { const r = await fetch(`https://api.github.com/repos/${PROJECT}/commits/${BRANCH}?${Date.now()}`, { headers: { Accept: 'application/vnd.github.sha' }, cache: 'no-store' }); at = r.ok ? (await r.text()).trim() : ''; if (!/^[0-9a-f]{40}$/.test(at)) at = ''; } catch (e) { /* fall back to the branch, which can be five minutes behind */ }
@@ -1624,9 +1625,24 @@ function renderSent() {
 }
 // Real recordings: they reach the module on the stick, then the cable puts them on the pads.
 function wavePack(p, i) {
-  return `<div class="pack tall"><p><b>From Claude: ${esc(p.name)}</b></p><p>${esc(p.what || '')}</p><ol class="bare"><li><button class="btn quiet" type="button" data-zip="${i}">Get the files</button> Unzip them and copy them to the top of your USB stick, not inside a folder.</li><li>Put the stick in the module. MENU, Wave, Job, Import All, then EXECUTE.</li><li>In MENU, Wave, find <b>${esc(p.first)}</b>. What number is it? <input type="number" id="wave${i}" min="1" max="${501 - p.count}" value="${sent.first || 1}" aria-label="Number of ${esc(p.first)}" style="width:5em"></li><li><button class="btn" type="button" data-pack="${i}" ${ed.job ? 'disabled' : ''}>Put them on this kit</button></li></ol></div>`;
+  return `<div class="pack tall"><p><b>From Claude: ${esc(p.name)}</b></p><p>${esc(p.what || '')}</p><ol class="bare"><li>${window.showDirectoryPicker ? `Plug your USB stick into this computer.<br><button class="btn" type="button" data-stick="${i}">Write the sounds onto the stick</button><span class="soft">Pick the stick itself, not a folder on it, then allow the change.</span>` : `<button class="btn" type="button" data-each="${i}">Save the sounds</button><span class="soft">Then copy all ${p.count} to the top of your USB stick, not inside a folder.</span>`}${window.showDirectoryPicker ? `<br><button class="plain" type="button" data-each="${i}">Or save them to downloads and copy them yourself</button>` : ''}</li><li>Put the stick in the module. MENU, Wave, Job, Import All, then EXECUTE.</li><li>In MENU, Wave, find <b>${esc(p.first)}</b>. What number is it? <input type="number" id="wave${i}" min="1" max="${501 - p.count}" value="${sent.first || 1}" aria-label="Number of ${esc(p.first)}" style="width:5em"></li><li><button class="btn" type="button" data-pack="${i}" ${ed.job ? 'disabled' : ''}>Put them on this kit</button></li></ol></div>`;
 }
-async function getZip(i) { const p = sent.packs[i]; sent.says = 'Getting the files.'; renderSent(); try { const r = await fetch(sent.from + p.zip); if (!r.ok) throw 0; sent.says = await saveFile(p.save || p.zip, await r.blob()); } catch (e) { sent.says = 'They didn\u2019t download. Check this computer is online and try again.'; } renderSent(); }
+async function packFiles(p) {
+  const r = await fetch(sent.from + p.zip); if (!r.ok) throw new Error(`GitHub said ${r.status}`); const b = await r.blob(), f = (await readZip(b)).filter(x => /\.wav$/i.test(x.name));
+  if (f.length !== p.count) throw new Error(`${f.length} of ${p.count} sounds arrived`); return f;
+}
+const saying = t => { sent.says = t; renderSent(); };
+async function toStick(i) {
+  const p = sent.packs[i]; let dir; try { dir = await showDirectoryPicker({ id: 'dtx700', mode: 'readwrite' }); } catch (e) { return saying(e.name === 'AbortError' ? 'Nothing was written.' : `The browser wouldn\u2019t open that (${e.name}). Save them to downloads instead.`); }
+  try {
+    saying('Getting the sounds.'); const files = await packFiles(p); let k = 0;
+    for (const f of files) { saying(`Writing ${++k} of ${files.length}.`); const h = await dir.getFileHandle(f.name, { create: true }), w = await h.createWritable(); await w.write(await f.arrayBuffer()); await w.close(); if ((await h.getFile()).size !== (await f.arrayBuffer()).byteLength) throw new Error(`${f.name} didn\u2019t copy properly`); }
+    saying(`All ${files.length} are on the stick. Eject it in Windows, then put it in the module.`);
+  } catch (e) { saying(`That didn\u2019t finish: ${e.message}. Try again, or save them to downloads instead.`); }
+}
+async function saveEach(i) {
+  const p = sent.packs[i]; try { saying('Getting the sounds.'); const files = await packFiles(p); let k = 0; for (const f of files) { saying(`Saving ${++k} of ${files.length}. If the browser asks, allow multiple downloads.`); await saveFile(f.name, new Blob([await f.arrayBuffer()], { type: 'audio/wav' })); await pause(350); } saying(`All ${files.length} are in your downloads. Copy them to the top of the USB stick.`); } catch (e) { saying(`That didn\u2019t work: ${e.message}. Try again.`); }
+}
 async function putWavesOn(p, i) {
   const n = Math.round(+$('#wave' + i).value) || 0; if (n < 1 || n > 501 - p.count) { sent.says = 'Type the number the module shows beside the first file.'; return renderSent(); }
   sent.first = n; sent.says = ''; await job('Putting the new sounds on.', async () => { const ok = await mod.putWaves(p.rows, n, (d, t) => tell(`Putting the new sounds on, ${d} of ${t}.`)); await openKit(); sent.says = ok ? 'They\u2019re on. Play them, then press STORE on the module to keep them. Undo my changes takes them off.' : 'The module didn\u2019t take all of it. Press Undo my changes, then try again.'; return sent.says; }); renderSent();
