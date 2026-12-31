@@ -103,7 +103,7 @@ border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' w
 .pack{display:flex;gap:14px;align-items:center;justify-content:space-between;justify-self:stretch}.pack.tall{display:grid;justify-content:stretch}.bare{margin:0;padding-left:1.3em;display:grid;gap:10px}.bare .btn{margin:6px 10px 0 0}.finder{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;align-items:center}.finder .btn{margin:0!important;min-width:48px;padding-inline:12px}.spot{display:inline-flex;gap:8px;align-items:center;margin-right:14px}.finder input{width:4.6em;text-align:center;font-weight:700}.plain{background:none;border:0;padding:12px 0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer;text-align:left}.pack p{margin:0}.pack .btn{flex:none}
 #codes{width:100vw;height:100vh;max-width:none;max-height:none;margin:0;border:0;padding:12px;background:#fff;color:#111;overflow:auto}#codes .codebar{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:center;margin-bottom:12px}#codes p{margin:0;max-width:none}#codes .btn.quiet{background:#fff;color:#111;border-color:#111}#codegrid{display:grid;gap:16px;justify-content:center}#codes canvas{display:block;image-rendering:pixelated}
 .padhead{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:14px}.padhead h2{margin:0}
-.feel{border-top:2px solid var(--line);padding-top:16px}.mix{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17em),1fr));gap:0 28px}.mix span{width:5.4em;flex:none}.big{font-size:24px;font-weight:800}#fit{border:0;border-radius:14px;padding:36px clamp(20px,5vw,56px);max-width:min(92vw,34em);background:var(--bg);color:var(--ink);text-align:center}#fit::backdrop{background:#1d1115cc}#fit .big{font-size:clamp(26px,4vw,40px);line-height:1.15;margin:0 auto}.fitdots{display:flex;gap:14px;justify-content:center;margin:26px 0 12px}#fitheard{min-height:1.5em;margin:0 auto 18px}.fitdots i{width:26px;height:26px;border-radius:50%;border:3px solid var(--ink)}.fitdots .on{background:var(--rug);border-color:var(--rug)}.moving .pad{cursor:grab;touch-action:none;outline:3px dashed #fff;outline-offset:5px}
+.feel{border-top:2px solid var(--line);padding-top:16px}.mix{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17em),1fr));gap:0 28px}.mix span{width:5.4em;flex:none}.big{font-size:24px;font-weight:800}.wide{justify-self:stretch}#fit{border:0;border-radius:14px;padding:36px clamp(20px,5vw,56px);max-width:min(92vw,34em);background:var(--bg);color:var(--ink);text-align:center}#fit::backdrop{background:#1d1115cc}#fit .big{font-size:clamp(26px,4vw,40px);line-height:1.15;margin:0 auto}.fitdots{display:flex;gap:14px;justify-content:center;margin:26px 0 12px}#fitheard{min-height:1.5em;margin:0 auto 18px}.fitdots i{width:26px;height:26px;border-radius:50%;border:3px solid var(--ink)}.fitdots .on{background:var(--rug);border-color:var(--rug)}.moving .pad{cursor:grab;touch-action:none;outline:3px dashed #fff;outline-offset:5px}
 .cuts{border-collapse:collapse;width:100%;max-width:46em}.cuts td{padding:5px 12px 5px 0;border-top:1px solid var(--line)}.cuts td+td{display:flex;gap:6px}.cuts .c1{background:var(--s1)}.cuts .c2{background:var(--s2)}.cuts .c3{background:var(--s3)}.cuts .c4{background:var(--s4)}.scrollx{overflow-x:auto}.ask{max-width:1240px;margin:0 auto;padding:0 16px 56px}.ask>div{background:var(--tint);border-radius:12px;padding:22px clamp(16px,3vw,32px);display:grid;gap:12px;justify-items:start}
 </style>
 <section class="view" id="v-edit" aria-label="Edit live">
@@ -1718,7 +1718,7 @@ addEventListener('resize', () => { if ($('#codes').open) drawCodes(); });
 /* ---- changes sent by Claude ----
    A small public file lists ready-made changes. The page looks for a new one every half minute
    while it's open, and nothing goes on the drums until you press the button. */
-const APP = 22, PROJECT = 'TomIndi/opensurf', BRANCH = 'dtx700', RAW = `https://raw.githubusercontent.com/${PROJECT}/`, sent = { packs: [], id: '', app: 0, on: '', misses: 0, says: '', at: '', from: window.dtxLive || `${RAW}${BRANCH}/`, asked: 0 };
+const APP = 23, PROJECT = 'TomIndi/opensurf', BRANCH = 'dtx700', RAW = `https://raw.githubusercontent.com/${PROJECT}/`, sent = { packs: [], id: '', app: 0, on: '', misses: 0, says: '', at: '', from: window.dtxLive || `${RAW}${BRANCH}/`, asked: 0 };
 async function lookForChanges() {
   sent.asked = Date.now(); let at = '';
   try { const r = await fetch(`https://api.github.com/repos/${PROJECT}/commits/${BRANCH}?${Date.now()}`, { headers: { Accept: 'application/vnd.github.sha' }, cache: 'no-store' }); at = r.ok ? (await r.text()).trim() : ''; if (!/^[0-9a-f]{40}$/.test(at)) at = ''; } catch (e) { /* fall back to the branch, which can be five minutes behind */ }
@@ -2034,6 +2034,10 @@ function drawMix() {
 }
 $('#v-edit').addEventListener('toggle', e => { if (e.target.dataset && 'mixer' in e.target.dataset && e.target.open !== rig.mixing) { rig.mixing = e.target.open; if (rig.mixing) rig.mix = null; drawMix(); } }, true);
 $('#v-edit').addEventListener('change', async e => {
+  if (!('width' in (e.target.dataset || {})) || !mod) return; rig.width = e.target.value / 100; try { localStorage.setItem('dtx700-width', rig.width); } catch (x) { /* only lasts till you close the page */ }
+  await job('Setting the width.', async () => { const ok = await setWidth((i, n) => tell(`Setting the width, ${i} of ${n}.`)); await openKit(); return ok ? 'Play around the kit, then press STORE on the module to keep it.' : 'The module didn\u2019t take all of that.'; });
+});
+$('#v-edit').addEventListener('change', async e => {
   const p = e.target.dataset?.mix; if (!p || !mod) return; const v = +e.target.value; rig.mix[p] = v; const ok = await mod.setPadLevel(p, v);
   for (const n of mod.padNotes(p)) ed.sounds.delete(n); if (!ok) { rig.mix[p] = await mod.padLevel(p); tell('The module didn\u2019t take that.'); }
   const l = mod.layers(PAD[p][5]).at(-1); if (l) { flash(p); mod.play(l.note, Math.min(l.hi, Math.max(l.lo, 105))); } await openPad(ed.zone, ed.slot);
@@ -2042,7 +2046,10 @@ $('#v-edit').addEventListener('change', async e => {
 /* ---- a copied kit, made fuller ----
    Cut from a recording and played one drum at a time, a kit comes out quieter and narrower than Yamaha's own. This turns every pad up
    by the same amount until the loudest is at full, puts each one where it sits on the drawing, and lets a little of the kit's reverb in. */
-const panOf = pad => pad === 'kick' || pad === 'snare' ? 64 : Math.round(64 + Math.max(-46, Math.min(46, ((rig.spots['d' + pad] || PAD[pad][3])[0] - 50) * 1.1)));
+// width: 1 is as far apart as the drawing, 0 is everything in the middle
+rig.width = .42; try { const w = parseFloat(localStorage.getItem('dtx700-width')); if (w >= 0 && w <= 1) rig.width = w; } catch (e) { /* no storage here */ }
+const panOf = pad => pad === 'kick' || pad === 'snare' ? 64 : Math.round(64 + rig.width * Math.max(-46, Math.min(46, ((rig.spots['d' + pad] || PAD[pad][3])[0] - 50) * 1.1)));
+async function setWidth(tick) { const notes = new Map(); let ok = true, k = 0; for (const p of MIX) for (const n of mod.padNotes(p)) if (!notes.has(n)) notes.set(n, p); for (const [n, p] of notes) { ok = await mod.edit(mod.voice(n), b => { b[4] = panOf(p); }) && ok; tick?.(++k, notes.size); } return ok; }
 const ROOM = { kick: 6, snare: 30, tom1: 30, tom2: 30, tom3: 28, tom4: 28, hihat: 16, ride: 24, crash1: 28, crash2: 28 }, TOM_UP = 300, TOM_DOWN = 530;
 // The recording's soft and hard hits were made equally loud, leaving it to the module to tell them apart. It doesn't do enough of that, so the softer layers step down:
 // this is how loud the softest one ends up next to the hardest. Ghost notes have to stay audible, so the snare barely moves.
@@ -2068,7 +2075,7 @@ async function ghostNotes() { const at = [0x21, 0, 0], b = await mod.read(at); i
 const mine = () => real() && rig.imported, copied = () => mine() && typeof copy !== 'undefined' && !!copy.saved;
 function drawFuller() {
   const box = $('#fuller'); if (rig.full && mod?.name !== rig.full) rig.full = ''; box.hidden = !mine(); if (box.hidden) return; const on = rig.full === mod.name;
-  const h = `<p><b>From Claude: ${esc(mod.name)}, fuller</b></p>${on ? '<p>It\u2019s on. Play it, then press STORE on the module to keep it. Undo my changes takes it off.</p>' : `<p>Turns every pad up, makes soft hits softer, spreads the pads left to right the way yours are set up, adds a little room, makes the foot stomp louder, tunes Tom 1 above Tom 2 and takes the extra tom a bit lower.</p><button class="btn" type="button" data-rig="fuller" ${ed.job ? 'disabled' : ''}>Make it louder, wider and more dynamic</button>`}`;
+  const h = `<p><b>From Claude: ${esc(mod.name)}, fuller</b></p>${on ? '<p>It\u2019s on. Play it, then press STORE on the module to keep it. Undo my changes takes it off.</p>' : `<p>Turns every pad up, makes soft hits softer, spreads the pads left to right the way yours are set up, adds a little room, makes the foot stomp louder, tunes Tom 1 above Tom 2 and takes the extra tom a bit lower.</p><button class="btn" type="button" data-rig="fuller" ${ed.job ? 'disabled' : ''}>Make it louder, wider and more dynamic</button>`}<label class="hit wide">Width <input type="range" min="0" max="100" step="2" value="${Math.round(rig.width * 100)}" data-width ${ed.job ? 'disabled' : ''}><output>${Math.round(rig.width * 100)}%</output></label>`;
   if (box.innerHTML !== h) keepFocus(() => { box.innerHTML = h; });
 }
 
