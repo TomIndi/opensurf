@@ -1,20 +1,21 @@
 {
  "app": 7,
- "id": "hats-1",
+ "id": "hats-3",
  "packs": [
   {
    "name": "real hi-hats",
    "what": "Recordings of a 14 inch pair. Hit the open bow harder and it goes from barely open to wide open. The edge is always wide open.",
    "zip": "hats.zip",
    "save": "DTX700 hats.zip",
-   "first": "001HHCLA",
+   "first": "002HHCLB",
+   "sounds": "a closed hi-hat, with a harder one straight after it",
    "count": 15,
    "rows": [
     {
      "zone": "HHBwCl",
      "lo": 1,
      "hi": 60,
-     "wave": 0,
+     "wave": 14,
      "level": 88,
      "cut": 2
     },
@@ -22,7 +23,7 @@
      "zone": "HHBwCl",
      "lo": 61,
      "hi": 100,
-     "wave": 1,
+     "wave": 0,
      "level": 88,
      "cut": 2
     },
@@ -30,7 +31,7 @@
      "zone": "HHBwCl",
      "lo": 101,
      "hi": 127,
-     "wave": 2,
+     "wave": 1,
      "level": 88,
      "cut": 2
     },
@@ -38,7 +39,7 @@
      "zone": "HHEgCl",
      "lo": 1,
      "hi": 60,
-     "wave": 3,
+     "wave": 2,
      "level": 88,
      "cut": 2
     },
@@ -46,7 +47,7 @@
      "zone": "HHEgCl",
      "lo": 61,
      "hi": 100,
-     "wave": 4,
+     "wave": 3,
      "level": 88,
      "cut": 2
     },
@@ -54,7 +55,7 @@
      "zone": "HHEgCl",
      "lo": 101,
      "hi": 127,
-     "wave": 5,
+     "wave": 4,
      "level": 88,
      "cut": 2
     },
@@ -62,7 +63,7 @@
      "zone": "HHBwOp",
      "lo": 1,
      "hi": 70,
-     "wave": 6,
+     "wave": 5,
      "level": 88,
      "cut": 1
     },
@@ -70,7 +71,7 @@
      "zone": "HHBwOp",
      "lo": 71,
      "hi": 100,
-     "wave": 7,
+     "wave": 6,
      "level": 88,
      "cut": 1
     },
@@ -78,7 +79,7 @@
      "zone": "HHBwOp",
      "lo": 101,
      "hi": 116,
-     "wave": 8,
+     "wave": 7,
      "level": 88,
      "cut": 1
     },
@@ -86,7 +87,7 @@
      "zone": "HHBwOp",
      "lo": 117,
      "hi": 127,
-     "wave": 11,
+     "wave": 10,
      "level": 88,
      "cut": 1
     },
@@ -94,7 +95,7 @@
      "zone": "HHEgOp",
      "lo": 1,
      "hi": 70,
-     "wave": 9,
+     "wave": 8,
      "level": 88,
      "cut": 1
     },
@@ -102,7 +103,7 @@
      "zone": "HHEgOp",
      "lo": 71,
      "hi": 105,
-     "wave": 10,
+     "wave": 9,
      "level": 88,
      "cut": 1
     },
@@ -110,7 +111,7 @@
      "zone": "HHEgOp",
      "lo": 106,
      "hi": 127,
-     "wave": 11,
+     "wave": 10,
      "level": 88,
      "cut": 1
     },
@@ -118,7 +119,7 @@
      "zone": "HHFtCl",
      "lo": 1,
      "hi": 77,
-     "wave": 12,
+     "wave": 11,
      "level": 76,
      "cut": 0
     },
@@ -126,7 +127,7 @@
      "zone": "HHFtCl",
      "lo": 78,
      "hi": 127,
-     "wave": 13,
+     "wave": 12,
      "level": 80,
      "cut": 2
     },
@@ -134,7 +135,7 @@
      "zone": "HHSplsh",
      "lo": 1,
      "hi": 127,
-     "wave": 14,
+     "wave": 13,
      "level": 84,
      "cut": 1
     }
