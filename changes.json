@@ -1,6 +1,6 @@
 {
- "app": 14,
- "id": "sets-4",
+ "app": 15,
+ "id": "sets-5",
  "packs": [],
  "sets": [
   {
@@ -318,7 +318,12 @@
       69,
       70,
       71
-     ]
+     ],
+     "known": {
+      "PAIST01": 120,
+      "PAIST02": 121,
+      "PAIST19": 71
+     }
     },
     {
      "name": "2. Studio rock, Sabian and Zildjian A",
@@ -786,5 +791,9 @@
     }
    ]
   }
- ]
+ ],
+ "rig": {
+  "crash2": 23,
+  "tom4": 15
+ }
 }

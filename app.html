@@ -56,7 +56,7 @@ summary{cursor:pointer;font-weight:650;min-height:44px;display:flex;align-items:
 </style>
 <header class="top">
   <h1>DTX700 kit builder</h1>
-  <nav class="scroll" aria-label="Sections"><a href="#edit">Edit live</a><a href="#kit">My samples</a><a href="#module">Load samples</a><a href="#hi-hat">Hi-hat</a><a href="#computer">Computer sound</a><a href="#about">About</a></nav>
+  <nav class="scroll" aria-label="Sections"><a href="#edit">Edit live</a><a href="#copy">Copy a kit</a><a href="#kit">My samples</a><a href="#module">Load samples</a><a href="#hi-hat">Hi-hat</a><a href="#computer">Computer sound</a><a href="#about">About</a></nav>
 </header>
 <main>
 
@@ -102,13 +102,15 @@ border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' w
 .pack{display:flex;gap:14px;align-items:center;justify-content:space-between;justify-self:stretch}.pack.tall{display:grid;justify-content:stretch}.bare{margin:0;padding-left:1.3em;display:grid;gap:10px}.bare .btn{margin:6px 10px 0 0}.finder{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;align-items:center}.finder .btn{margin:0!important;min-width:48px;padding-inline:12px}.spot{display:inline-flex;gap:8px;align-items:center;margin-right:14px}.finder input{width:4.6em;text-align:center;font-weight:700}.plain{background:none;border:0;padding:12px 0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer;text-align:left}.pack p{margin:0}.pack .btn{flex:none}
 #codes{width:100vw;height:100vh;max-width:none;max-height:none;margin:0;border:0;padding:12px;background:#fff;color:#111;overflow:auto}#codes .codebar{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:center;margin-bottom:12px}#codes p{margin:0;max-width:none}#codes .btn.quiet{background:#fff;color:#111;border-color:#111}#codegrid{display:grid;gap:16px;justify-content:center}#codes canvas{display:block;image-rendering:pixelated}
 .padhead{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:14px}.padhead h2{margin:0}
-.feel{border-top:2px solid var(--line);padding-top:16px}.ask{max-width:1240px;margin:0 auto;padding:0 16px 56px}.ask>div{background:var(--tint);border-radius:12px;padding:22px clamp(16px,3vw,32px);display:grid;gap:12px;justify-items:start}
+.feel{border-top:2px solid var(--line);padding-top:16px}.mix{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17em),1fr));gap:0 28px}.mix span{width:5.4em;flex:none}.big{font-size:24px;font-weight:800}.moving .pad{cursor:grab;touch-action:none;outline:3px dashed #fff;outline-offset:5px}
+.cuts{border-collapse:collapse;width:100%;max-width:46em}.cuts td{padding:5px 12px 5px 0;border-top:1px solid var(--line)}.cuts td+td{display:flex;gap:6px}.cuts .c1{background:var(--s1)}.cuts .c2{background:var(--s2)}.cuts .c3{background:var(--s3)}.cuts .c4{background:var(--s4)}.scrollx{overflow-x:auto}.ask{max-width:1240px;margin:0 auto;padding:0 16px 56px}.ask>div{background:var(--tint);border-radius:12px;padding:22px clamp(16px,3vw,32px);display:grid;gap:12px;justify-items:start}
 </style>
 <section class="view" id="v-edit" aria-label="Edit live">
   <div class="kitgrid">
     <div>
       <div class="msg linkcard" id="linkcard"></div>
       <div class="msg linkcard" id="packs" hidden></div>
+      <div class="msg linkcard" id="extras" hidden></div>
       <div id="edbody" hidden>
         <div class="kitbar" id="kitbar"></div>
         <div class="rugwrap"><div class="rug" id="rug2"><span class="stool" aria-hidden="true">You</span></div></div>
@@ -117,6 +119,7 @@ border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' w
           <p class="msg" id="edmsg" role="status"></p>
           <div class="tray" id="kitopen" hidden></div>
           <div id="kitctl"></div>
+          <div id="mixer" hidden></div>
           <div class="row" id="edtools"></div>
         </div>
       </div>
@@ -135,6 +138,15 @@ border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' w
     <p class="soft">Files work too. The report is saved to your downloads, and you can <label class="link">open a settings file<input class="sr" type="file" id="settingsfile" accept=".json"></label>.</p>
   </div></div>
   <dialog id="codes" aria-labelledby="codetext"><div class="codebar"><p id="codetext"></p><div class="row"><button class="btn quiet" type="button" data-ed="prevcodes">Previous</button><button class="btn quiet" type="button" data-ed="nextcodes">Next photo</button><button class="btn" type="button" data-ed="hidecodes">Done</button></div></div><div id="codegrid"></div></dialog>
+</section>
+
+<section class="view" id="v-copy" aria-label="Copy a kit" hidden>
+  <div class="page">
+    <h2>Copy a kit from your drum software</h2>
+    <p>Your software plays every drum once at each strength, and this page cuts that recording into sounds the DTX700 can play by itself. Check your software’s licence before you do it. This is for your own drums, not for passing on.</p>
+    <p class="msg" id="copysay" role="status"></p>
+    <ol class="steps" id="copywork"></ol>
+  </div>
 </section>
 
 <section class="view" id="v-kit" aria-label="My samples" hidden>
@@ -339,10 +351,10 @@ const ZONES = [
   ['HHFtCl', 'hihat', 'Foot close', 44, 'HHFC'],
   ['HHSplsh', 'hihat', 'Foot splash', 83, 'HHSP'],
   ['Kick', 'kick', 'Kick', 36, 'KICK'],
-  ['Pad10', 'extra', 'Pad 10', 26, 'PD10'],
-  ['Pad11Hd', 'extra', 'Pad 11 head', 35, 'P11H'],
-  ['Pad11Rm1', 'extra', 'Pad 11 rim 1', 28, 'P1R1'],
-  ['Pad11Rm2', 'extra', 'Pad 11 rim 2', 29, 'P1R2'],
+  ['Pad10', 'extra', 'Pad 10', 35, 'PD10'],
+  ['Pad11Hd', 'tom4', 'Head', 26, 'P11H'],
+  ['Pad11Rm1', 'tom4', 'Rim 1', 28, 'P1R1'],
+  ['Pad11Rm2', 'tom4', 'Rim 2', 29, 'P1R2'],
   ['HHKick', 'extra', 'Hi-hat pedal as kick', 33, 'HHKK'],
 ].map(([id, pad, label, note, code], index) => ({ id, pad, label, note, code, index }));
 
@@ -383,7 +395,7 @@ const noteName = n => `${NOTE_NAMES[n % 12]}${Math.floor(n / 12) - 2}/${n}`;   /
 /* ------------------------------------------------------------------
    2. THE KIT
    ------------------------------------------------------------------ */
-const LEVEL = { kick: 120, snare: 112, tom1: 108, tom2: 108, tom3: 110, hihat: 84, crash1: 96, crash2: 92, ride: 84, extra: 100 };
+const LEVEL = { kick: 120, snare: 112, tom1: 108, tom2: 108, tom3: 110, tom4: 110, hihat: 84, crash1: 96, crash2: 92, ride: 84, extra: 100 };
 const CUTS = { 1: [], 2: [84], 3: [56, 98], 4: [42, 78, 108] };   // top velocity of every layer but the hardest
 
 const samples = new Map();
@@ -740,7 +752,7 @@ class Engine {
     this.open = open;
   }
 }
-const PAN = { crash1: -.45, tom1: -.25, tom2: .1, ride: .45, hihat: -.4, snare: -.08, kick: 0, tom3: .35, crash2: .5, extra: 0 };
+const PAN = { crash1: -.45, tom1: -.25, tom2: .1, ride: .45, hihat: -.4, snare: -.08, kick: 0, tom3: .35, tom4: .5, crash2: .5, extra: 0 };
 
 // Steadies the pedal reading. A stick landing on the pad shakes the sensor, so the
 // position from just before the stroke counts and the shake after it is ignored.
@@ -972,6 +984,11 @@ const SOUND = [
 ].map(([key, label, at, min, max, zero]) => ({ key, label, at, min, max, zero, wide: key === 'tune' }));
 const REVERBS = [['Off', 0, 0], ['Hall', 1, 1], ['Big hall', 1, 2], ['Room', 1, 0x11], ['Big room', 1, 0x12], ['Plate', 1, 0x20], ['Stage', 1, 0x30]];
 const TRIGGER = { snare: 0, tom1: 1, tom2: 2, tom3: 3, ride: 4, crash1: 5, crash2: 6, hihat: 7, kick: 8 };
+// Which slider on the module's front turns a sound up and down. 5 is none of them.
+const SLIDER = { kick: 0, snare: 1, tom1: 2, tom2: 2, tom3: 2, tom4: 2, ride: 3, crash1: 3, crash2: 3, hihat: 4, extra: 5 };
+// The manual's pad list in its printed order. On a real module with Yamaha's 720K setup the numbers land on XP80, XP70, PCY135
+// and RHH135, which is what that kit is made of. KP100 came later, on the end.
+const PAD_TYPES = ['KP125W/125', 'KP65', 'XP120/100 Snare', 'XP120/100 Tom', 'XP80 Snare', 'XP80 Tom', 'XP70 Snare', 'XP70 Tom', 'XP120/100/80 Snare', 'XP80/70 Tom', 'TP120/100 Snare', 'TP120/100 Tom', 'TP65S Snare', 'TP65S Tom', 'TP65S HiHat', 'TP65', 'PCY155', 'PCY135', 'PCY150S', 'PCY130SC', 'PCY130S/130', 'PCY100', 'PCY100 HiHat', 'PCY65S/65', 'PCY155/135', 'RHH135', 'RHH130', 'DT Snare', 'DT HiTom', 'DT LoTom', 'DT Kick', 'TRG Snare', 'TRG HiTom', 'TRG LoTom', 'TRG Kick', 'KP100'];
 // The 153 blocks that make up one kit
 const KIT_BLOCKS = [[0x14, 0, 0], [0x14, 0x10, 0], [0x14, 0x20, 0], [0x14, 0x30, 0], [0x14, 0x40, 0], [0x14, 0x50, 0],
   ...Array.from({ length: 16 }, (_, n) => [0x15, n, 0]), ...Array.from({ length: 82 }, (_, n) => [0x10, n, 0]),
@@ -1025,8 +1042,14 @@ Object.assign(Module.prototype, {
   play(note, vel) { this.out.send([0x99, note, vel]); setTimeout(() => { try { this.out.send([0x89, note, 0]); } catch (e) { /* unplugged */ } }, 250); },
 
   // Turns a whole pad up or down: every zone and every layer moves together, so the balance inside the pad stays.
+  padNotes(pad) { return [...new Set(ZONES.filter(z => z.pad === pad).flatMap(z => this.layers(z.id).map(l => l.note)))]; },
+  async padLevel(pad) { let top = 0; for (const n of this.padNotes(pad)) { const b = await this.read(this.voice(n)); if (b) top = Math.max(top, b[3]); } return top; },
+  async setPadLevel(pad, v) {                 // v is where the pad's loudest part goes; the rest keeps its distance
+    const now = []; for (const n of this.padNotes(pad)) { const b = await this.read(this.voice(n)); if (b) now.push([n, b[3]]); }
+    const top = Math.max(0, ...now.map(x => x[1])); let ok = now.length > 0; for (const [n, x] of now) ok = await this.edit(this.voice(n), b => { b[3] = top ? (x && Math.max(1, Math.min(127, Math.round(x * v / top)))) : v; }) && ok; return ok;
+  },
   async padVolume(pad, by) {
-    const notes = [...new Set(ZONES.filter(z => z.pad === pad && !z.computerOnly).flatMap(z => this.layers(z.id).map(l => l.note)))]; let ok = true;
+    const notes = this.padNotes(pad); let ok = true;
     const now = []; for (const n of notes) { const b = await this.read(this.voice(n)); if (b) now.push([n, b[3]]); }
     if (by > 1 && now.some(([, v]) => v >= 127)) return { ok: true, limit: true };
     for (const [n, v] of now) ok = await this.edit(this.voice(n), b => { b[3] = v && Math.max(1, Math.min(127, by > 1 ? Math.max(v + 1, Math.round(v * by)) : Math.min(v - 1, Math.round(v * by)))); }) && ok;
@@ -1049,6 +1072,46 @@ Object.assign(Module.prototype, {
       }
     }
     const ok = await this.edit([0x16, 0, 0], m => map.forEach((x, i) => { m[i] = x; })); return ok && !bad;
+  },
+
+  // A whole kit of imported waves. shares says which zones play the same sounds as another; those take no notes of their own.
+  async putKit(rows, numbers, shares, tick) {
+    await this.refresh(); const map = [...this.map], at = (id, l) => this.slot(Z[id].index, l), zones = ZONES.map(z => z.id).filter(id => rows.some(r => r.zone === id)), busy = new Set(), base = {}; let bad = 0, done = 0;
+    for (const z of ZONES) if (!zones.includes(z.id) && !shares[z.id]) for (let l = 0; l < 4; l++) busy.add(map[at(z.id, l) + 3]);
+    for (const id of zones) { const n = [map[at(id, 0) + 3], Z[id].note, ...NOTE_ORDER].find(x => x && !busy.has(x)); if (!n) throw new Error('This kit has no notes left for that many sounds.'); busy.add(n); base[id] = n; }
+    const spare = NOTE_ORDER.filter(n => !busy.has(n)); if (rows.length - zones.length > spare.length) throw new Error('This kit has no notes left for that many sounds.');
+    const like = await this.read(this.voice(map[at('SnareHd', 0) + 3] || 38)); if (!like || like.length !== 26) throw new Error('The module stopped answering. Nothing was changed. Try again.');
+    for (const id of zones) {
+      const mine = rows.filter(r => r.zone === id).slice(0, 4), own = map.slice(at(id, 0), at(id, 0) + 8);
+      for (let l = 0; l < 4; l++) {
+        const r = mine[l]; if (!r) { map[at(id, l) + 3] = 0; continue; }
+        const note = l ? spare.shift() : base[id], w = numbers[r.wave] - 1, tune = 2400 + (r.tune || 0); map.splice(at(id, l), 8, 0, 0, own[2], note, own[4], r.lo <= 1 ? 0 : r.lo, r.hi, 0);
+        const ok = await this.edit(this.voice(note), b => { like.forEach((x, i) => { b[i] = x; }); b.splice(0, 10, WAVE_BANK, w >> 7, w & 127, r.level, r.pan || 64, ...(r.fx || [0, 0, 0]), tune >> 7, tune & 127); for (let i = 12; i <= 16; i++) b[i] = 64; b[19] = r.cut || 0; b[21] = SLIDER[Z[id].pad]; });
+        if (!ok) bad++; tick?.(++done, rows.length + 1);
+      }
+    }
+    for (const [id, from] of Object.entries(shares)) for (let l = 0; l < 4; l++) { const s = map.slice(at(from, l), at(from, l) + 8); map[at(id, l) + 3] = s[3]; map[at(id, l) + 5] = s[5]; map[at(id, l) + 6] = s[6]; }
+    const eq = await this.read([0x14, 0x50, 0]); if (eq?.length === 16 && [0, 4, 8, 12].every(i => eq[i] >= 52 && eq[i] <= 76)) await this.edit([0x14, 0x50, 0], b => { for (const i of [0, 4, 8, 12]) b[i] = 64; });   // the recording has its own tone, so the kit's equaliser goes flat
+    const ok = await this.edit([0x16, 0, 0], m => map.forEach((x, i) => { m[i] = x; })); return ok && !bad;
+  },
+  // Gives one zone the same sounds as another, on notes of its own, higher or lower in cents.
+  async copyZone(from, to, cents = 0) {
+    await this.refresh(); const src = this.layers(from), map = [...this.map], at = l => this.slot(Z[to].index, l), mine = this.layers(to).map(l => l.note).filter(n => !this.sharedWith(to, n).length), used = new Set(); if (!src.length) return false;
+    for (const z of ZONES) for (let l = 0; l < 4; l++) used.add(this.map[this.slot(z.index, l) + 3]);
+    const spare = [...mine, ...NOTE_ORDER.filter(n => !used.has(n))]; if (spare.length < src.length) return false; let ok = true;
+    for (let l = 0; l < 4; l++) {
+      const s = src[l]; if (!s) { map[at(l) + 3] = 0; continue; } const note = spare.shift(), like = await this.read(this.voice(s.note)); if (!like) return false;
+      ok = await this.edit(this.voice(note), b => { like.forEach((x, i) => { b[i] = x; }); const t = Math.max(0, Math.min(4800, (like[8] << 7 | like[9]) + cents)); b[8] = t >> 7; b[9] = t & 127; if (b[21] !== 5) b[21] = SLIDER[Z[to].pad]; }) && ok;
+      map.splice(at(l), 8, 0, 0, this.map[at(0) + 2], note, this.map[at(0) + 4], s.lo <= 1 ? 0 : s.lo, s.hi, 0);
+    }
+    return await this.edit([0x16, 0, 0], m => map.forEach((x, i) => { m[i] = x; })) && ok;
+  },
+  // Tells the module which pad is plugged into an input. Its own menu brings that pad's other settings along, so this looks whether they came too.
+  async setPadType(input, type) {
+    const at = [0x21, input, 0], was = await this.read(at); if (!was || was.length !== 22) return null; this.keep(at, was);
+    this.nudge(at, 0, type); await pause(180); let now = await this.read(at);
+    if (now?.[0] !== type) { await this.write(at, was.map((x, i) => i ? x : type)); now = await this.read(at); }
+    return { ok: now?.[0] === type, moved: now ? now.filter((x, i) => i && x !== was[i]).length : 0 };
   },
 
   // Kits 1 to 60. The bank numbers are in Yamaha's Data List.
@@ -1146,16 +1209,17 @@ const ICON = { back: '<svg viewBox="0 0 16 16"><path d="M10 3L5 8l5 5"/></svg>',
 
 // key, name, look, place on the rug for wide screens (x, y, size) and for phones, zone picked first
 const PADS = [
-  ['crash1', 'Crash 1', 'cym', [24, 21, 21], [17, 15, 27], 'Crash1Bw'],
-  ['tom1', 'Tom 1', 'drum', [43, 25, 15], [41, 22, 19], 'Tom1Hd'],
-  ['tom2', 'Tom 2', 'drum', [60, 25, 16], [62, 22, 19.5], 'Tom2Hd'],
-  ['ride', 'Ride', 'cym', [82, 27, 25], [86, 16, 27], 'RideBw'],
-  ['hihat', 'Hi-hat', 'cym', [12.5, 56, 19], [13.5, 45, 25], 'HHBwOp'],
-  ['snare', 'Snare', 'drum', [32.5, 63, 19.5], [38, 52, 24], 'SnareHd'],
-  ['kick', 'Kick', 'drum', [52.5, 60, 17.5], [51, 83, 25], 'Kick'],
-  ['tom3', 'Tom 3', 'drum', [73.5, 67, 21], [65.5, 53, 24], 'Tom3Hd'],
-  ['crash2', 'Crash 2', 'cym', [91.8, 61, 14.5], [89, 47, 20], 'Crash2Bw'],
-  ['extra', 'More', 'plate', [11.5, 88, 11], [15, 85, 22.5], 'Pad10'],
+  ['ride', 'Ride', 'cym', [24.5, 20, 22], [17.5, 14, 26], 'RideBw'],
+  ['tom1', 'Tom 1', 'drum', [44, 25, 15], [41.5, 21, 19], 'Tom1Hd'],
+  ['tom2', 'Tom 2', 'drum', [61, 25, 16], [62.5, 21, 19.5], 'Tom2Hd'],
+  ['crash1', 'Crash 1', 'cym', [83, 23, 21], [86, 15.5, 25], 'Crash1Bw'],
+  ['hihat', 'Hi-hat', 'cym', [13, 68, 18], [13.5, 60, 23.5], 'HHBwOp'],
+  ['crash2', 'Crash 2', 'cym', [8.5, 42, 14], [11, 38, 18.5], 'Crash2Bw'],
+  ['snare', 'Snare', 'drum', [32.5, 63, 19], [39, 51, 24], 'SnareHd'],
+  ['kick', 'Kick', 'drum', [52.5, 60, 17.5], [51, 82.5, 25], 'Kick'],
+  ['tom3', 'Low tom', 'drum', [72, 66, 19.5], [65.5, 51, 23.5], 'Tom3Hd'],
+  ['tom4', 'Extra tom', 'drum', [91, 68, 15], [89, 53.5, 19], 'Pad11Hd'],
+  ['extra', 'More', 'plate', [11.5, 92.5, 9.5], [15, 88.5, 21], 'Pad10'],
 ];
 const PAD = Object.fromEntries(PADS.map(p => [p[0], p]));
 
@@ -1375,6 +1439,7 @@ function onPlay(m, t) {
   if (check.on && hat) { check.events.push({ t: t - check.t0, kind: hat, vel }); renderCheck(); }
   if (!z || t - (seenNote[z] ?? -99) < 8) return; seenNote[z] = t;                // layers of one pad arrive together: play once
   flash(Z[z].pad); lastHit = `${PAD[Z[z].pad][1]}, ${Z[z].label.toLowerCase()}, strength ${vel}`; const p = $('#lasthit'); if (p) p.textContent = lastHit;
+  rigHit(Z[z].pad, vel);
   if (check.on) return;
   if (view === 'edit' && !ed.job) { if (z !== ed.zone) openPad(z, mod.layers(z).find(l => l.note === note)?.slot); return; }   // hitting a pad picks it, as on the module
   if (view !== 'computer') return;                                                    // otherwise the DTX700 makes its own sound
@@ -1445,11 +1510,11 @@ async function checkStep(what) {
 
 /* ---- putting it together ---- */
 function keepFocus(draw) {                   // redrawing a panel shouldn't lose your place in it
-  const a = document.activeElement, box = a?.closest?.('.panel,#kitctl,#kitbar,#linkcard,#packs'), d = box && Object.entries(a.dataset).map(([k, v]) => `[data-${k.replace(/[A-Z]/g, c => '-' + c.toLowerCase())}="${CSS.escape(v)}"]`).join('') || (a?.id && `#${a.id}`); draw();
+  const a = document.activeElement, box = a?.closest?.('.panel,#kitctl,#kitbar,#linkcard,#packs,#extras,#mixer,#copywork'), d = box && Object.entries(a.dataset).map(([k, v]) => `[data-${k.replace(/[A-Z]/g, c => '-' + c.toLowerCase())}="${CSS.escape(v)}"]`).join('') || (a?.id && `#${a.id}`); draw();
   if (box && d && document.activeElement !== a) $(d, document.getElementById(box.id) || document)?.focus({ preventScroll: true });
 }
-function render() { keepFocus(() => { const plan = renderKit(); renderPanel(); renderModule(plan); renderLive(); renderCheck(); renderEdit(); }); }
-const VIEWS = ['edit', 'kit', 'module', 'hi-hat', 'computer', 'about'];
+function render() { keepFocus(() => { const plan = renderKit(); renderPanel(); renderModule(plan); renderLive(); renderCheck(); renderEdit(); renderCopy(); }); }
+const VIEWS = ['edit', 'copy', 'kit', 'module', 'hi-hat', 'computer', 'about'];
 function route() {
   const h = location.hash.slice(1); view = VIEWS.includes(h) ? h : 'edit'; stopSweep();
   for (const v of VIEWS) $('#v-' + v).hidden = v !== view;
@@ -1471,6 +1536,7 @@ document.addEventListener('click', async e => {
   else if ('refresh' in d) location.reload();
   else if (d.pack) putOn(+d.pack, 'typed' in d);
   else if (d.stick) toStick(+d.stick);
+  else if (d.order) readOrder(+d.order);
   else if (d.aside) writeStick(d.aside === '1');
   else if (d.each) saveEach(+d.each);
   else if (d.hear) hear2(d.hear);
@@ -1518,7 +1584,7 @@ $('#panel').addEventListener('keydown', e => { const g = e.target.closest('[data
 // Dropping files on a pad fills that pad; anywhere else sorts them by name
 document.addEventListener('dragover', e => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
 document.addEventListener('drop', async e => {
-  if (!e.dataTransfer?.files.length) return; e.preventDefault(); const b = e.target.closest?.('.pad'), found = [];
+  if (!e.dataTransfer?.files.length) return; e.preventDefault(); if (view === 'copy') return openRecording(e.dataTransfer.files[0]); const b = e.target.closest?.('.pad'), found = [];
   const walk = async x => { if (x.isFile) found.push(await new Promise((r, j) => x.file(f => { Object.defineProperty(f, 'webkitRelativePath', { value: x.fullPath.slice(1) }); r(f); }, j))); else { const rd = x.createReader(); for (;;) { const part = await new Promise((r, j) => rd.readEntries(r, j)); if (!part.length) break; for (const y of part) await walk(y); } } };
   const items = [...e.dataTransfer.items].map(i => i.webkitGetAsEntry?.()).filter(Boolean), plain = [...e.dataTransfer.files];
   try { for (const x of items) await walk(x); } catch (x) { found.length = 0; }
@@ -1530,7 +1596,7 @@ async function begin(kept) {
   if (kept?.zone && Z[kept.zone]) zone = kept.zone;
   if (!('webkitdirectory' in HTMLInputElement.prototype) || matchMedia('(pointer:coarse)').matches) $('#folderbtn').hidden = true;
   $('#aboutcopy').hidden = location.protocol === 'file:';
-  buildRug('#rug'); buildRug('#rug2'); drawHat(0); route();
+  buildRug('#rug'); buildRug('#rug2'); placePads(); drawHat(0); route();
   if (hosted) window.claude.use('downloads').then(d => { downloads = d; }).catch(() => {});
   if (!await store.load()) { const ok = await loadExample(); say(ok ? 'This is an example kit of real drums. Tap around, then add your own samples or empty it.' : ''); if (ok) store.save(); }
   if (framed && !mod) await pretend();
@@ -1618,7 +1684,7 @@ addEventListener('resize', () => { if ($('#codes').open) drawCodes(); });
 /* ---- changes sent by Claude ----
    A small public file lists ready-made changes. The page looks for a new one every half minute
    while it's open, and nothing goes on the drums until you press the button. */
-const APP = 14, PROJECT = 'TomIndi/opensurf', BRANCH = 'dtx700', RAW = `https://raw.githubusercontent.com/${PROJECT}/`, sent = { packs: [], id: '', app: 0, on: '', misses: 0, says: '', at: '', from: window.dtxLive || `${RAW}${BRANCH}/`, asked: 0 };
+const APP = 15, PROJECT = 'TomIndi/opensurf', BRANCH = 'dtx700', RAW = `https://raw.githubusercontent.com/${PROJECT}/`, sent = { packs: [], id: '', app: 0, on: '', misses: 0, says: '', at: '', from: window.dtxLive || `${RAW}${BRANCH}/`, asked: 0 };
 async function lookForChanges() {
   sent.asked = Date.now(); let at = '';
   try { const r = await fetch(`https://api.github.com/repos/${PROJECT}/commits/${BRANCH}?${Date.now()}`, { headers: { Accept: 'application/vnd.github.sha' }, cache: 'no-store' }); at = r.ok ? (await r.text()).trim() : ''; if (!/^[0-9a-f]{40}$/.test(at)) at = ''; } catch (e) { /* fall back to the branch, which can be five minutes behind */ }
@@ -1626,11 +1692,11 @@ async function lookForChanges() {
   try {
     const from = `${RAW}${at || BRANCH}/`, r = await fetch(`${from}changes.json`, { cache: at ? 'default' : 'no-store' }); if (!r.ok) throw new Error(r.status);
     const s = await r.json(); s.packs = s.sets || s.packs; if (!Array.isArray(s.packs)) throw new Error('form'); const fresh = s.id !== sent.id || s.app !== sent.app;
-    Object.assign(sent, { misses: 0, at, from, id: s.id, app: +s.app || 0, packs: s.packs }); if (fresh) { sent.on = sent.says = ''; renderSent(); }
+    Object.assign(sent, { misses: 0, at, from, id: s.id, app: +s.app || 0, packs: s.packs, rig: s.rig || null }); if (fresh) { sent.on = sent.says = ''; renderSent(); }
   } catch (e) { sent.misses++; }
 }
 function renderSent() {
-  const box = $('#packs'), old = sent.app > APP; box.hidden = !old && !(real() && sent.packs.length); if (box.hidden) return;
+  drawExtras(); const box = $('#packs'), old = sent.app > APP; box.hidden = !old && !(real() && sent.packs.length); if (box.hidden) return;
   const h = (old ? '<div class="pack"><p><b>There\u2019s a newer version of this page.</b></p><button class="btn" type="button" data-refresh>Refresh</button></div>' : '')
     + (real() ? sent.packs.map((p, i) => { if (p.choices) return wavePack(p, i); const other = p.kit && p.kit !== mod.name; return `<div class="pack"><div><p><b>From Claude: ${esc(p.name)}</b></p><p>${esc(p.what || '')}</p>${other ? `<p class="soft">Made for ${esc(p.kit)}. Turn the module to that kit first.</p>` : ''}</div><button class="btn" type="button" data-pack="${i}" ${other || ed.job || sent.on === p.name ? 'disabled' : ''}>${sent.on === p.name ? 'It\u2019s on' : 'Put it on'}</button></div>`; }).join('') : '')
     + (sent.stick ? `<div class="pack tall"><p><b>There ${sent.stick.others.length === 1 ? 'is' : 'are'} ${plural(sent.stick.others.length, 'other sound')} at the top of this stick</b>, such as ${esc(sent.stick.others.slice(0, 3).join(', '))}. ImportAll would bring ${sent.stick.others.length === 1 ? 'it' : 'them'} into the module as well.</p><div class="row"><button class="btn" type="button" data-aside="1">Move them into a folder on the stick</button><button class="btn quiet" type="button" data-aside="0">Leave them there</button></div></div>` : '')
@@ -1647,7 +1713,7 @@ function wavePack(p, i) {
     <li>On the module, open MENU, Kit, Voice and hit the closed hat. Set VoiceCategory to Wave, turn the dial until you find these two names, and type the number in front of each.<div class="finder">${box('one', one, p.start)}${box('two', two, p.start && p.start + 1)}</div></li>
     <li><button class="btn ${c.numbers ? 'quiet' : ''}" type="button" data-pack="${i}" data-typed ${ed.job ? 'disabled' : ''}>Put them on this kit</button></li></ol>`;
   // Once it's known where a set landed on this module, there's nothing left to load or type
-  return `<div class="pack tall">${top}${c.numbers ? `<p>The ${esc(c.name.replace(/^\d+\. /, ''))} set is already on your module, so there\u2019s nothing to load. This goes on <b>${esc(mod.name)}</b>, the kit that\u2019s showing now.</p><div class="row"><button class="btn" type="button" data-pack="${i}" ${ed.job ? 'disabled' : ''}>Put them on this kit</button></div><details data-load${sent.load ? ' open' : ''}><summary>Load again, or try another set</summary>${steps}</details>` : steps}</div>`;
+  return `<div class="pack tall">${top}${c.numbers ? `<p>The ${esc(c.name.replace(/^\d+\. /, ''))} set is already on your module, so there\u2019s nothing to load. This goes on <b>${esc(mod.name)}</b>, the kit that\u2019s showing now.</p><div class="row"><button class="btn" type="button" data-pack="${i}" ${ed.job ? 'disabled' : ''}>Put them on this kit</button>${c.known && window.showDirectoryPicker ? `<button class="btn quiet" type="button" data-order="${i}">Sounds mixed up? Check them against the stick</button>` : ''}</div><details data-load${sent.load ? ' open' : ''}><summary>Load again, or try another set</summary>${steps}</details>` : steps}</div>`;
 }
 const spot = k => Math.round(+$(`[data-spot=${k}]`)?.value) || 0;
 // The module takes files in whatever order the stick holds them. That's in order, except the first can end up last.
@@ -1737,8 +1803,9 @@ async function openKit() {                    // after connecting, or whenever t
 async function openPad(id, slot = 0) {
   if (id !== ed.zone) ed.slot = 0; ed.zone = id; const L = mod.layers(id); ed.slot = L.some(l => l.slot === slot) ? slot : L[0]?.slot ?? 0;
   for (const l of L) if (!ed.sounds.has(l.note)) { const b = await mod.read(mod.voice(l.note)); if (b && b.length === 26) ed.sounds.set(l.note, b); }
+  if (rig.mixOf !== mod.name) { rig.mix = null; rig.mixOf = mod.name; }
   const t = TRIGGER[Z[id].pad]; ed.feel = null;
-  if (t != null) { const b = await mod.read([0x21, t, 0]); if (b && b.length === 22 && b[3] <= 99 && b[4] >= b[3] && b[4] <= 100 && b[8] <= 100) ed.feel = { floor: b[3] }; }
+  if (t != null) { const b = await mod.read([0x21, t, 0]); if (b && b.length === 22 && b[3] <= 99 && b[4] >= b[3] && b[4] <= 100 && b[8] <= 100) ed.feel = { type: b[0], gain: b[1], floor: b[3], soft: b[5] }; }
   renderEdit();
 }
 const layerNow = () => mod.layers(ed.zone).find(l => l.slot === ed.slot);
@@ -1762,13 +1829,13 @@ function renderLink() {
 }
 function renderEdit() { keepFocus(drawEdit); }
 function drawEdit() {
-  renderLink(); renderSent(); $('#ask').hidden = !real(); $('[data-ed=codes]').hidden = !snap.codes.length; $('[data-ed=report]').disabled = !!ed.job; if (!mod) return;
+  renderLink(); renderSent(); drawExtras(); drawMix(); $('#ask').hidden = !real(); $('[data-ed=codes]').hidden = !snap.codes.length; $('[data-ed=report]').disabled = !!ed.job; if (!mod) return;
   const locked = ed.job ? 'disabled' : '', names = ed.names || [], here = mod.kitNo || 0;
   $('#kitbar').innerHTML = `<button class="btn quiet" type="button" data-ed="prev" aria-label="Previous kit" ${locked}>${ICON.back}</button><select id="kitsel" aria-label="Kit" ${locked}>${here ? '' : `<option value="">Now: ${esc(mod.name)}</option>`}${Array.from({ length: 60 }, (_, i) => `<option value="${i + 1}"${here === i + 1 ? ' selected' : ''}>${String(i + 1).padStart(2, '0')} ${esc(here === i + 1 ? mod.name : names[i] || '')}</option>`).join('')}</select><button class="btn quiet" type="button" data-ed="next" aria-label="Next kit" ${locked}>${ICON.on}</button>`;
   for (const b of $$('#rug2 .pad')) { const k = b.dataset.pad, n = Math.max(...ZONES.filter(z => z.pad === k).map(z => mod.layers(z.id).length)); b.setAttribute('aria-pressed', Z[ed.zone].pad === k); $('.dots', b).innerHTML = n > 1 ? Array.from({ length: n }, (_, i) => `<i class="c${tone(i, n)}"></i>`).join('') : ''; }
   const vol = mod.common[16];
   $('#kitctl').innerHTML = `<label class="hit">Kit volume <input type="range" min="0" max="127" value="${vol}" data-kit="vol"><output>${vol}</output></label>${ed.reverb ? `<label class="hit">Reverb <select data-kit="rtype">${REVERBS.map(r => `<option value="${r[1]},${r[2]}"${ed.reverb.type === `${r[1]},${r[2]}` ? ' selected' : ''}>${r[0]}</option>`).join('')}</select><input type="range" min="0" max="127" value="${ed.reverb.amount}" data-kit="ramt" aria-label="Reverb amount"><output>${ed.reverb.amount}</output></label>` : ''}<label class="hit">Kit name <input type="text" maxlength="12" value="${esc(mod.name)}" data-kit="name"></label>`;
-  $('#edtools').innerHTML = `<button class="btn quiet" type="button" data-ed="back" ${mod.changed && !ed.job ? '' : 'disabled'}>Undo my changes</button><button class="btn quiet" type="button" data-ed="save" ${locked}>Save this kit to the computer</button><label class="btn quiet">Open a saved kit<input class="sr" type="file" id="kitfile" accept=".syx,.kit700,.zip"></label><button class="btn quiet" type="button" data-ed="names" ${locked}>Read all kit names</button><button class="btn quiet" type="button" data-ed="all" ${locked}>Save all 60 kits</button>`;
+  $('#edtools').innerHTML = `<button class="btn quiet" type="button" data-ed="back" ${mod.changed && !ed.job ? '' : 'disabled'}>Undo my changes</button><button class="btn quiet" type="button" data-ed="save" ${locked}>Save this kit to the computer</button><label class="btn quiet">Open a saved kit<input class="sr" type="file" id="kitfile" accept=".syx,.kit700,.zip"></label><button class="btn quiet" type="button" data-rig="move" aria-pressed="${rig.moving}">${rig.moving ? 'Done moving' : 'Move the pads'}</button>${rig.moving ? '<button class="btn quiet" type="button" data-rig="reset">Put them back</button>' : ''}<button class="btn quiet" type="button" data-ed="names" ${locked}>Read all kit names</button><button class="btn quiet" type="button" data-ed="all" ${locked}>Save all 60 kits</button>`;
   $('#kitopen').hidden = !ed.open; if (ed.open) $('#kitopen').innerHTML = `<b>Put a saved kit on the module</b><p>It replaces the sounds of the kit on screen now. Press STORE afterwards to keep it.</p><div class="row"><select id="kitpick" aria-label="Saved kit">${ed.open.map((k, i) => `<option value="${i}">${esc(k.name)}</option>`).join('')}</select><button class="btn" type="button" data-ed="load" ${locked}>Put it on</button><button class="btn quiet" type="button" data-ed="shut">Cancel</button></div>`;
   tell(ed.msg); renderEditPanel();
 }
@@ -1792,7 +1859,10 @@ function renderEditPanel() {
     h += '</div>';
   }
   if (pad === 'hihat') h += `<div class="stack feel"><h3>Pedal</h3>${ed.pedal ? `<label class="hit set"><span>Closing point</span><input type="range" min="-32" max="32" value="${ed.pedal.close}" data-foot2="close"><output>${ed.pedal.close}</output></label><label class="hit set"><span>Foot splash</span><input type="range" min="0" max="127" value="${ed.pedal.splash}" data-foot2="splash"><output>${ed.pedal.splash || 'off'}</output></label>` : ''}${ed.foot != null ? `<label class="tick"><input type="checkbox" data-foot2="choke"${ed.foot ? ' checked' : ''}> Foot close cuts the open hat off</label><p class="soft">Untick this if open hits drop out.${ed.pedal ? ' Raise the closing point and the pedal has to go further down before the hat counts as closed.' : ''}</p>` : ''}</div>`;
-  if (ed.feel) h += `<div class="stack feel"><h3>How the pad responds, in every kit</h3><label class="hit set"><span>Ignore below</span><input type="range" min="0" max="60" value="${ed.feel.floor}" data-feel="floor"><output>${ed.feel.floor}%</output></label><p class="soft">Raise this if the pad fires by itself. Lower it if soft hits go missing.</p></div>`;
+  if (pad === 'tom4' || pad === 'crash2') h += `<div class="stack feel"><h3>${pad === 'tom4' ? 'Lower low tom' : 'Second crash'}</h3><div class="row"><button class="btn quiet" type="button" data-rig="${pad === 'tom4' ? 'lower' : 'crash'}" ${ed.job ? 'disabled' : ''}>${pad === 'tom4' ? 'Make it the low tom, tuned lower' : 'Play the crash wherever I hit it'}</button></div></div>`;
+  if (ed.feel) h += `<div class="stack feel"><h3>How the pad responds, in every kit</h3><p id="edhits" role="status">${hitText(pad)}</p><label class="hit set"><span>Pad</span><select data-feel="type">${PAD_TYPES.map((n, i) => `<option value="${i}"${i === ed.feel.type ? ' selected' : ''}>${n}</option>`).join('')}${PAD_TYPES[ed.feel.type] ? '' : `<option selected value="${ed.feel.type}">Number ${ed.feel.type}</option>`}</select></label>
+    <label class="hit set"><span>Evenness</span><input type="range" min="1" max="64" value="${ed.feel.gain}" data-feel="gain"><output>${ed.feel.gain}</output></label><label class="hit set"><span>Softest hit</span><input type="range" min="0" max="126" value="${ed.feel.soft}" data-feel="soft"><output>${ed.feel.soft}</output></label><label class="hit set"><span>Ignore below</span><input type="range" min="0" max="60" value="${ed.feel.floor}" data-feel="floor"><output>${ed.feel.floor}%</output></label>
+    <p class="soft">If hits jump between too soft and too loud, raise Evenness, then Softest hit. Raise Ignore below if the pad fires by itself. To keep this, press KIT on the module, then F2, then STORE.</p></div>`;
   $('#edpanel').innerHTML = h;
 }
 
@@ -1820,7 +1890,8 @@ $('#v-edit').addEventListener('change', async e => {
   else if (d.foot2 === 'close') { ok = await mod.edit([0, 1, 0], b => { b[3] = v + 64; }); ed.pedal.close = v; }
   else if (d.foot2 === 'splash') { ok = await mod.edit([0, 1, 0], b => { b[4] = v; }); ed.pedal.splash = v; }
   else if (d.foot2 === 'choke') { const n = mod.notes.HHFtCl, shut = (await mod.read(mod.voice(mod.notes.HHBwCl)))?.[19] || 2; ok = await mod.edit(mod.voice(n), b => { b[19] = t.checked ? shut : 0; }); ed.foot = t.checked ? shut : 0; ed.sounds.delete(n); }
-  else if (d.feel) { ok = await mod.edit([0x21, TRIGGER[Z[ed.zone].pad], 0], b => { b[3] = v; }); ed.feel[d.feel] = v; }
+  else if (d.feel === 'type') { const r = await mod.setPadType(TRIGGER[Z[ed.zone].pad], v); ok = !!r?.ok; await openPad(ed.zone, ed.slot); }
+  else if (d.feel) { ok = await mod.edit([0x21, TRIGGER[Z[ed.zone].pad], 0], b => { b[{ gain: 1, floor: 3, soft: 5 }[d.feel]] = v; }); ed.feel[d.feel] = v; }
   else return;
   tell(ok ? '' : 'The module didn’t accept that change, so it’s been left as it was.'); if (ok) renderEdit(); else await openPad(ed.zone, ed.slot);
 });
@@ -1858,7 +1929,7 @@ document.addEventListener('click', async e => {
   else if (d.step) { const l = layerNow(), v = voiceOf(ed.sounds.get(l.note)), n = v.cat === 14 ? 501 : VOICES[v.cat].list.length, first = v.cat === 13 ? 0 : 1; let k = v.num + +d.step; if (k < first) k = n - 1; if (k >= n) k = first; setSound({ cat: v.cat, num: k }); }
 });
 function hitNow() { const l = mod && layerNow(); if (l) { flash(Z[ed.zone].pad); mod.play(l.note, Math.max(l.lo, Math.min(l.hi, +$('#vel2').value))); } }
-async function tapPad(k) { if (!mod || ed.job) return; if (Z[ed.zone].pad !== k) await openPad(PAD[k][5]); hitNow(); }
+async function tapPad(k) { if (!mod || ed.job || rig.moving) return; if (Z[ed.zone].pad !== k) await openPad(PAD[k][5]); hitNow(); }
 $('#rug2').addEventListener('pointerdown', e => { const b = e.target.closest('.pad'); if (b) { audio(); tapPad(b.dataset.pad); } });
 $('#rug2').addEventListener('keydown', e => { const b = e.target.closest('.pad'); if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tapPad(b.dataset.pad); } });
 $('#vel2').addEventListener('input', e => { $('#vel2out').textContent = e.target.value; });
@@ -1887,10 +1958,270 @@ setInterval(async () => {
   const name = String.fromCharCode(...c.slice(0, 12)).replace(/[^\x20-\x7e]/g, ' ').trim(); if (name !== m.name) { await pause(250); if (name === m.name || ed.job) return; m.kitNo = (ed.names || []).indexOf(name) + 1 || 0; m.before = new Map(); await m.refresh(); await openKit(); }
 }, 2500);
 
+/* ------------------------------------------------------------------
+   11b. YOUR OWN SET-UP
+   Where the pads sit on the drawing, how loud each one is next to the
+   others, and which pad is plugged into which input.
+   ------------------------------------------------------------------ */
+const rig = { mix: null, mixing: false, moving: false, hits: [], pad: '', watch: null, says: '', step: '', spots: {} };
+try { rig.spots = JSON.parse(localStorage.getItem('dtx700-spots')) || {}; const n = +localStorage.getItem('dtx700-input11'); if (n === 10 || n === 11) TRIGGER.tom4 = n; } catch (e) { /* no storage here */ }
+
+/* ---- moving pads on the drawing ---- */
+const tall = matchMedia('(max-width:860px)'), shape = () => tall.matches ? 'p' : 'd';
+function placePads() {
+  for (const b of $$('.rug .pad')) { const p = PAD[b.dataset.pad]; for (const [k, i] of [['d', 3], ['p', 4]]) { const s = rig.spots[k + b.dataset.pad] || p[i]; b.style.setProperty(`--${k}x`, s[0]); b.style.setProperty(`--${k}y`, s[1]); } }
+}
+function keepSpots() { try { localStorage.setItem('dtx700-spots', JSON.stringify(rig.spots)); } catch (e) { /* only lasts till you close the page */ } }
+$('#rug2').addEventListener('pointerdown', e => {
+  const b = rig.moving && e.target.closest('.pad'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); b.setPointerCapture(e.pointerId);
+  const box = { width: $('#rug2').clientWidth, height: $('#rug2').clientHeight }, key = shape() + b.dataset.pad, now = rig.spots[key] || PAD[b.dataset.pad][shape() === 'd' ? 3 : 4], x0 = e.clientX, y0 = e.clientY;
+  const go = m => { rig.spots[key] = [Math.max(3, Math.min(97, now[0] + (m.clientX - x0) / box.width * 100)), Math.max(3, Math.min(97, now[1] + (m.clientY - y0) / box.height * 100))].map(v => Math.round(v * 10) / 10); placePads(); };
+  const end = () => { b.removeEventListener('pointermove', go); keepSpots(); }; b.addEventListener('pointermove', go); b.addEventListener('pointerup', end, { once: true }); b.addEventListener('pointercancel', end, { once: true });
+}, true);
+$('#rug2').addEventListener('keydown', e => {
+  const b = rig.moving && e.target.closest('.pad'), d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!b || !d) return; e.preventDefault(); e.stopImmediatePropagation();
+  const key = shape() + b.dataset.pad, now = rig.spots[key] || PAD[b.dataset.pad][shape() === 'd' ? 3 : 4]; rig.spots[key] = now.map((v, i) => Math.max(3, Math.min(97, v + d[i]))); placePads(); keepSpots();
+}, true);
+
+/* ---- one slider for each pad ----
+   The module gives all three cymbals one slider, so they can only be balanced in the kit itself. */
+const MIX = ['kick', 'snare', 'tom1', 'tom2', 'tom3', 'tom4', 'hihat', 'ride', 'crash1', 'crash2'];
+async function readMix() { const m = mod, out = {}; for (const p of MIX) { out[p] = await m.padLevel(p); if (m !== mod) return; } rig.mix = out; rig.mixOf = mod.name; }
+function drawMix() {
+  const box = $('#mixer'); box.hidden = !mod; if (!mod) return; if (rig.mixing && !rig.mix && !ed.job && !rig.loading) { rig.loading = true; readMix().finally(() => { rig.loading = false; drawMix(); }); }
+  const h = `<details data-mixer${rig.mixing ? ' open' : ''}><summary>Balance the pads</summary>${!rig.mix ? '<p class="soft">Reading the levels.</p>' : `<div class="mix">${MIX.map(p => `<label class="hit"><span>${PAD[p][1]}</span><input type="range" min="1" max="127" value="${rig.mix[p] || 1}" data-mix="${p}" ${rig.mix[p] && !ed.job ? '' : 'disabled'}><output>${rig.mix[p]}</output></label>`).join('')}</div><p class="soft">Ride, Crash 1 and Crash 2 share one slider on the module, so balance them here. Press STORE on the module to keep it.</p>`}</details>`;
+  if (box.innerHTML !== h) keepFocus(() => { box.innerHTML = h; });
+}
+$('#v-edit').addEventListener('toggle', e => { if (e.target.dataset && 'mixer' in e.target.dataset && e.target.open !== rig.mixing) { rig.mixing = e.target.open; if (rig.mixing) rig.mix = null; drawMix(); } }, true);
+$('#v-edit').addEventListener('change', async e => {
+  const p = e.target.dataset?.mix; if (!p || !mod) return; const v = +e.target.value; rig.mix[p] = v; const ok = await mod.setPadLevel(p, v);
+  for (const n of mod.padNotes(p)) ed.sounds.delete(n); if (!ok) { rig.mix[p] = await mod.padLevel(p); tell('The module didn\u2019t take that.'); }
+  const l = mod.layers(PAD[p][5]).at(-1); if (l) { flash(p); mod.play(l.note, Math.min(l.hi, Math.max(l.lo, 105))); } await openPad(ed.zone, ed.slot);
+});
+
+/* ---- strengths as you play, and the two extra pads ---- */
+function rigHit(pad, vel) {
+  rig.watch?.(pad, vel); if (pad !== rig.pad) { rig.pad = pad; rig.hits = []; } rig.hits.push(vel); rig.hits = rig.hits.slice(-10); const p = $('#edhits'); if (p && Z[ed.zone].pad === pad) p.textContent = hitText(pad);
+}
+const hitText = pad => rig.pad === pad && rig.hits.length ? `Your last hits: ${rig.hits.join(', ')}` : 'Hit it a few times to see how strong each hit counts, from 1 to 127.';
+const TOM = [['Tom3Hd', 'Pad11Hd'], ['Tom3Rm1', 'Pad11Rm1'], ['Tom3Rm2', 'Pad11Rm2']], LOWER = -400;
+async function lowerTom() { let ok = true; for (const [a, b] of TOM) ok = await mod.copyZone(a, b, LOWER) && ok; return ok; }
+const wholeCrash = () => mod.copyZone('Crash2Eg', 'Crash2Bw');        // a one-zone cymbal only ever plays the bow
+// The manual numbers the inputs but not the settings behind them, so this gives both candidates a strength of their own and sees which one a hit comes back with.
+async function findExtra() {
+  const tries = [[11, 90], [10, 40]], was = []; let vel = 0;
+  try {
+    for (const [i, v] of tries) { const b = await mod.read([0x21, i, 0]); if (b?.length !== 22) return null; was.push([i, b]); if (!await mod.write([0x21, i, 0], b.map((x, k) => k === 5 ? v : k === 6 ? v + 1 : x))) return null; }
+    rig.step = 'hit'; drawExtras(); vel = await new Promise(done => { rig.watch = (pad, v) => { if (pad === 'tom4') done(v); }; setTimeout(done, 60000, 0); });
+  } finally { rig.watch = null; rig.step = 'busy'; for (const [i, b] of was) if (mod) await mod.write([0x21, i, 0], b); drawExtras(); }
+  return { vel, input: (tries.find(([, v]) => Math.abs(vel - v) <= 2) || [])[0] };
+}
+async function setUpExtras() {
+  const want = sent.rig; if (!want || !real() || ed.job) return; rig.says = ''; rig.step = 'busy'; drawExtras();
+  await job('Setting up your extra pads.', async () => {
+    const good = [], bad = []; let hint = ''; const copied = typeof copy !== 'undefined' && copy.saved?.name === mod.name;
+    if (!copied) { (await lowerTom() ? good : bad).push('the extra tom plays a lower low tom'); (await wholeCrash() ? good : bad).push('Crash 2 plays a crash wherever you hit it'); }
+    let half = false; const type = async (input, t, what) => { const r = await mod.setPadType(input, t); if (r?.ok && !r.moved) half = true; (r?.ok ? good : bad).push(`${what} is set for a ${PAD_TYPES[t]}`); };
+    await type(TRIGGER.crash2, want.crash2, 'Crash 2');
+    if (!TRIGGER.tom4) { const f = await findExtra(); if (f && !f.vel) hint = 'No hit arrived from the extra tom, so press the button again when you\u2019re ready to hit it. '; else if (f?.input) { TRIGGER.tom4 = f.input; try { localStorage.setItem('dtx700-input11', f.input); } catch (e) { /* asks again next time */ } } }
+    if (TRIGGER.tom4) await type(TRIGGER.tom4, want.tom4, 'the extra tom'); else if (!hint) bad.push(`the extra tom is set for a ${PAD_TYPES[want.tom4]}`); if (bad.some(x => / set for /.test(x))) hint = 'Set that one on the module: MENU, Trigger, Pad, hit the pad, then PadType. ';
+    rig.step = 'done'; const list = a => a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a.at(-1)}`;
+    rig.says = `${good.length ? `Done: ${list(good)}. ` : ''}${bad.length ? `The module didn\u2019t take this: ${list(bad)}. ` : ''}${hint}${half ? 'If either still jumps about, raise Evenness for that pad below.' : ''}`.trim(); await openKit(); return '';
+  }); rig.step = 'done'; drawExtras();
+}
+function drawExtras() {
+  const box = $('#extras'); box.hidden = !(real() && sent.rig); if (box.hidden) return;
+  const h = `<p><b>From Claude: your two extra pads</b></p>${rig.step === 'hit' ? '<p class="big">Hit the extra tom once.</p>' : rig.step === 'busy' ? '<p>Working on it.</p>' : rig.step === 'done' ? `<p role="status">${esc(rig.says)}</p><p>Keep it with STORE on the module for the sounds. For the pads, press KIT, then F2, then STORE.</p>` : '<p>Crash 2 is set up for a PCY135 and yours is a PCY65, which is probably why it jumps between too soft and too loud. This sets both extra pads up properly, then makes them a second crash and a lower low tom in the kit that\u2019s showing now.</p>'}${rig.step === 'hit' || rig.step === 'busy' ? '' : `<button class="btn ${rig.step ? 'quiet' : ''}" type="button" data-rig="extras" ${ed.job ? 'disabled' : ''}>${rig.step ? 'Do it for this kit too' : 'Set them up'}</button>`}`;
+  if (box.innerHTML !== h) keepFocus(() => { box.innerHTML = h; });
+}
+const RIG = {
+  extras: setUpExtras, move: () => { rig.moving = !rig.moving; $('#rug2').classList.toggle('moving', rig.moving); tell(rig.moving ? 'Drag each pad to where yours really is.' : ''); renderEdit(); },
+  reset: () => { for (const k of Object.keys(rig.spots)) if (k[0] === shape()) delete rig.spots[k]; keepSpots(); placePads(); },
+  lower: () => job('Making it a lower low tom.', async () => { const ok = await lowerTom(); await openKit(); return ok ? 'It\u2019s the low tom, four semitones down. Press STORE on the module to keep it.' : 'The module didn\u2019t take all of that.'; }),
+  crash: () => job('Making it a crash.', async () => { const ok = await wholeCrash(); await openKit(); return ok ? 'It plays a crash wherever you hit it now. Press STORE on the module to keep it.' : 'The module didn\u2019t take that.'; }),
+};
+document.addEventListener('click', e => { const t = e.target.closest('[data-rig]'); if (!t) return; const k = t.dataset.rig, r = RIG[k](); if (k === 'lower' || k === 'crash') r.then(hitNow); });
+
+/* ------------------------------------------------------------------
+   11. COPY A KIT FROM A RECORDING
+   A MIDI file plays every drum at set strengths and set times. Whatever plays it, the recording
+   can be cut at those times and loaded like any other samples. Nothing leaves the computer.
+   ------------------------------------------------------------------ */
+const S4 = [[1, 45, 34], [46, 80, 66], [81, 108, 96], [109, 127, 124]], S3 = [[1, 60, 44], [61, 100, 84], [101, 127, 122]], S2 = [[1, 80, 60], [81, 127, 116]], S1 = [[1, 127, 104]];
+// Pad zone, its note in Superior Drummer's own map (or one per strength), strengths, seconds to ring, and what it cuts (1 can be cut, 2 cuts the open hat)
+const PARTS = [
+  ['Kick', 36, S4, 1.6, 0], ['SnareHd', 38, S4, 1.6, 0], ['SnareOp', 40, S3, 1.6, 0], ['SnareCl', 37, S3, 1.2, 0],
+  ['Tom1Hd', 48, S4, 2.6, 0], ['Tom1Rm1', 82, S2, 2.2, 0], ['Tom2Hd', 47, S4, 2.8, 0], ['Tom2Rm1', 80, S2, 2.4, 0], ['Tom3Hd', 43, S4, 3.2, 0], ['Tom3Rm1', 75, S2, 2.6, 0], ['Pad11Hd', 41, S4, 3.4, 0],
+  ['HHBwCl', 61, S4, 1, 2], ['HHEgCl', 22, S4, 1.1, 2], ['HHFtCl', 21, [[1, 77, 50], [78, 127, 112]], .9, [0, 2]], ['HHBwOp', [13, 14, 15, 16], [[1, 45, 52], [46, 80, 78], [81, 108, 100], [109, 127, 122]], 5, 1], ['HHEgOp', 60, S4, 6, 1],
+  ['HHSplsh', 23, S1, 3, 1],
+  ['Crash1Bw', 89, S2, 6.5, 0], ['Crash1Eg', 49, S3, 7, 0], ['Crash1Cp', 90, S1, 5, 0], ['Crash2Eg', 57, S4, 7, 0],
+  ['RideBw', 51, S4, 5, 0], ['RideEg', 59, S3, 6.5, 0], ['RideCp', 53, S3, 5, 0],
+];
+// Zones that play the same sounds as another, always or when the recording has nothing for them. A one-zone pad only ever
+// plays its head or bow, so Crash 2 and the extra tom are the same all over.
+const ALWAYS = { SnrHdOff: 'SnareHd', SnrOpOff: 'SnareOp', SnrClOff: 'SnareCl', Tom1Rm2: 'Tom1Rm1', Tom2Rm2: 'Tom2Rm1', Tom3Rm2: 'Tom3Rm1', Pad11Rm1: 'Pad11Hd', Pad11Rm2: 'Pad11Hd', Crash2Bw: 'Crash2Eg', Crash2Cp: 'Crash2Eg', Pad10: 'Kick', HHKick: 'Kick' };
+const INSTEAD = { SnareOp: 'SnareHd', SnareCl: 'SnareHd', Tom1Rm1: 'Tom1Hd', Tom2Rm1: 'Tom2Hd', Tom3Rm1: 'Tom3Hd', HHEgCl: 'HHBwCl', HHBwCl: 'HHEgCl', HHEgOp: 'HHBwOp', HHBwOp: 'HHEgOp', HHSplsh: 'HHFtCl', Crash1Eg: 'Crash1Bw', Crash1Bw: 'Crash1Eg', Crash1Cp: 'Crash1Eg', RideBw: 'RideEg', RideEg: 'RideBw', RideCp: 'RideBw' };
+// Few kits have four toms or two crashes. Missing ones are made from the nearest there is, tuned up or down.
+const TOMS = ['Tom1Hd', 'Tom2Hd', 'Tom3Hd', 'Pad11Hd'], TOM_STEP = 380, CRASH_STEP = 200;
+const SYNC = [1, 2.5];
+
+function copyTimes() {
+  let t = 4; const takes = [];
+  for (const [zone, note, steps, secs, cut] of PARTS) steps.forEach(([lo, hi, vel], i) => { takes.push({ zone, i, lo, hi, vel, note: Array.isArray(note) ? note[i] : note, at: Math.round(t * 1000) / 1000, secs, cut: Array.isArray(cut) ? cut[i] : cut }); t += secs; });
+  return { takes, end: [t + .5, t + 1.5], length: t + 3.5 };
+}
+function copyMidi() {                        // a plain one-track file at 120 beats a minute
+  const { takes, end, length } = copyTimes(), ev = [], tick = s => Math.round(s * 960), hit = (at, note, vel) => { ev.push([tick(at), 0x99, note, vel], [tick(at + .12), 0x89, note, 0]); };
+  for (const s of [...SYNC, ...end]) hit(s, 36, 120); for (const x of takes) hit(x.at, x.note, x.vel);
+  ev.sort((a, b) => a[0] - b[0]); const out = [], num = n => { const b = [n & 127]; while (n >>= 7) b.unshift(n & 127 | 128); return b; }; let last = 0;
+  const name = [...'DTX700 kit copy'].map(c => c.charCodeAt(0)); out.push(0, 0xFF, 3, name.length, ...name, 0, 0xFF, 0x51, 3, 7, 0xA1, 0x20, 0, 0xFF, 0x58, 4, 4, 2, 24, 8);
+  for (const [at, ...m] of ev) { out.push(...num(at - last), ...m); last = at; } out.push(...num(tick(length) - last), 0xFF, 0x2F, 0);
+  const be = (n, k) => Array.from({ length: k }, (_, i) => n >> (k - 1 - i) * 8 & 255);
+  return Uint8Array.from([0x4D, 0x54, 0x68, 0x64, ...be(6, 4), 0, 0, 0, 1, ...be(480, 2), 0x4D, 0x54, 0x72, 0x6B, ...be(out.length, 4), ...out]);
+}
+
+// Finds where the MIDI file starts in the recording, and how fast it was played.
+const HOP = 110;
+function lineUp(ch) {
+  const { takes, end } = copyTimes(), times = [...SYNC, ...takes.map(x => x.at), ...end], n = Math.floor(ch[0].length / HOP), env = new Float32Array(n); let top = 0;
+  for (let k = 0; k < n; k++) { let m = 0; for (const c of ch) for (let i = k * HOP, e = i + HOP; i < e; i++) { const a = c[i] < 0 ? -c[i] : c[i]; if (a > m) m = a; } env[k] = m; if (m > top) top = m; }
+  if (top < 1e-4) throw new Error('That file is silent.');
+  const jump = new Float32Array(n), low = top * .0012; for (let k = 0; k < n; k++) { if (env[k] < low) continue; let was = low; for (let j = Math.max(0, k - 12); j < k - 1; j++) if (env[j] > was) was = env[j]; jump[k] = Math.max(0, Math.log2(env[k] / was)); }
+  const near = (t, w) => { const k = Math.round(t * RATE / HOP); let m = 0; for (let j = Math.max(0, k - w); j <= Math.min(n - 1, k + w); j++) if (jump[j] > m) m = jump[j]; return m; };
+  const score = (s, o, w, until = 1e9) => { let hit = 0, of = 0; for (const t of times) { if (t > until) break; of++; if (near(o + s * t, w) > .8) hit++; } return hit / of; };
+  let best = { f: 0, s: 1, o: 0 }; const span = n * HOP / RATE;
+  for (let o = -1.2; o < Math.max(2, span - times.at(-1) + 1); o += .005) { const f = score(1, o, 3); if (f > best.f) best = { f, s: 1, o }; }
+  // Played at another tempo: line up the first few hits, then let the fit stretch out to the rest
+  const pin = until => { const pts = []; for (const t of times) { if (t > until) break; const k0 = Math.round((best.o + best.s * t) * RATE / HOP); let b = -1, m = .8; for (let j = Math.max(0, k0 - 12); j <= Math.min(n - 1, k0 + 12); j++) if (jump[j] > m) { m = jump[j]; b = j; } if (b >= 0) pts.push([t, b * HOP / RATE]); }
+    if (pts.length < 4) return; const mx = pts.reduce((a, p) => a + p[0], 0) / pts.length, my = pts.reduce((a, p) => a + p[1], 0) / pts.length, s = pts.reduce((a, p) => a + (p[0] - mx) * (p[1] - my), 0) / pts.reduce((a, p) => a + (p[0] - mx) ** 2, 0); best = { f: 0, s, o: my - s * mx }; };
+  if (best.f < .75) {
+    const was = best, first = env.findIndex(x => x > top * .15) * HOP / RATE; let near0 = { f: 0 }; for (let s = .4; s < 2.6; s += .001) { const f = score(s, first - s * SYNC[0], 5, 15); if (f > near0.f) near0 = { f, s, o: first - s * SYNC[0] }; }
+    if (near0.f) { best = near0; for (const t of [15, 30, 60, 120, 1e9]) pin(t); best.f = score(best.s, best.o, 4); } if (!(best.f > was.f)) best = was;
+  }
+  if (best.f < .5) throw new Error('That doesn\u2019t sound like the MIDI file from step 1. Check it was at the very start of the song and that the whole song was exported.');
+  const found = best.f; pin(1e9); const { s, o } = best;
+  return { s, o, found, top, floor: env.slice(0).sort()[Math.floor(n * .02)] };
+}
+const loudest = (ch, n) => { const w = 1764; let m = 0; for (let a = 0; a + w <= Math.min(n, RATE >> 1); a += w >> 1) { let e = 0; for (const c of ch) for (let i = a; i < a + w; i++) e += c[i] * c[i]; m = Math.max(m, e / (w * ch.length)); } return Math.sqrt(m) || 1e-6; };
+function cutUp(ch, fit, stereo) {
+  const { takes } = copyTimes(), all = ch[0].length, out = []; const quiet = Math.max(fit.floor * 3, fit.top * .0006);
+  for (const x of takes) {
+    const at = Math.round((fit.o + fit.s * x.at) * RATE), from = Math.max(0, at - 1100), stop = Math.min(all, at + Math.round((fit.s * x.secs - .04) * RATE)), mag = i => Math.max(...ch.map(c => Math.abs(c[i])));
+    let pk = 0; for (let i = from; i < Math.min(stop, at + 11025); i++) { const a = mag(i); if (a > pk) pk = a; }
+    let was = 0; for (let i = Math.max(0, from - 2205); i < from; i++) { const v = mag(i); if (v > was) was = v; }
+    if (pk < Math.max(fit.top * .0025, fit.floor * 4, was * 1.6)) { out.push({ ...x, missing: true }); continue; }       // nothing new, or only the last drum still ringing
+    let a = from; const start = Math.max(pk * .02, was * 1.4, quiet); while (a < at + 6615 && mag(a) < start) a++; a = Math.max(0, a - 66);
+    let b = stop; const end = Math.max(quiet, pk * .0016); while (b - 441 > a + 2205) { let m = 0; for (let i = b - 441; i < b; i += 3) { const v = mag(i); if (v > m) m = v; } if (m > end) break; b -= 441; }
+    b = Math.min(b, a + LIMIT.seconds * RATE - 1); const len = b - a, two = stereo && ch[1];
+    const y = two ? ch.map(c => c.slice(a, b)) : [Float32Array.from({ length: len }, (_, i) => ch[1] ? (ch[0][a + i] + ch[1][a + i]) / 2 : ch[0][a + i])];
+    const fade = Math.min(len >> 1, Math.round(RATE * (b >= stop - 441 ? .6 : .12))); for (const c of y) { for (let i = 0; i < 16; i++) c[i] *= i / 16; for (let i = 0; i < fade; i++) c[len - 1 - i] *= .5 - .5 * Math.cos(Math.PI * i / fade); }
+    let l = 0, r = 0; if (ch[1]) for (let i = a; i < Math.min(b, a + 22050); i++) { l += ch[0][i] ** 2; r += ch[1][i] ** 2; } l = Math.sqrt(l); r = Math.sqrt(r);
+    let p = 0; for (const c of y) for (let i = 0; i < len; i++) { const v = Math.abs(c[i]); if (v > p) p = v; }
+    out.push({ ...x, ch: y, peak: p, loud: loudest(y, len), pan: two || !(l + r) ? 64 : Math.round(64 + 56 * Math.max(-1, Math.min(1, (r - l) / (r + l) * 1.6))), secs: len / RATE });
+  }
+  return out;
+}
+// Keeps the drums as loud against each other as they were, and lets the module's own response do soft and hard.
+function buildCopy(cuts, prefix) {
+  const zones = {}, waves = [], rows = [], shares = {}, made = [], stereoPan = (p, by) => p === 64 && !by ? 64 : Math.max(1, Math.min(127, p + by)); for (const c of cuts) if (!c.missing) (zones[c.zone] = zones[c.zone] || []).push(c);
+  for (const list of Object.values(zones)) { const hard = list.at(-1).loud; for (const c of list) c.gain = Math.min(12, Math.max(.4, hard / c.loud)); }
+  const G = .89 / Math.max(1e-6, ...Object.values(zones).flat().map(c => c.peak * c.gain));
+  for (const [zone] of PARTS) (zones[zone] || []).forEach((c, k, list) => { waves.push({ name: `${prefix}${String(waves.length + 1).padStart(2, '0')}`, c, gain: c.gain * G }); rows.push({ zone, lo: k ? list[k - 1].hi + 1 : 1, hi: k === list.length - 1 ? 127 : c.hi, wave: waves.length - 1, level: 100, cut: c.cut, fx: [0, 0, 0], pan: list.at(-1).pan }); });
+  const from = (z, src, tune, shift = 0) => { rows.push(...rows.filter(r => r.zone === src).map(r => ({ ...r, zone: z, tune, pan: stereoPan(r.pan, shift) }))); made.push([z, src, tune]); };
+  const have = TOMS.filter(z => zones[z]); if (have.length) TOMS.forEach((z, i) => { if (zones[z]) return; const src = [...have].sort((a, b) => Math.abs(TOMS.indexOf(a) - i) - Math.abs(TOMS.indexOf(b) - i) || TOMS.indexOf(a) - TOMS.indexOf(b))[0], step = i - TOMS.indexOf(src); from(z, src, -TOM_STEP * step, step * 12); });
+  if (!zones.Crash2Eg) { const src = ['Crash1Eg', 'Crash1Bw'].find(z => zones[z]); if (src) from('Crash2Eg', src, CRASH_STEP, -20); }
+  for (const [z] of made) zones[z] = zones[z] || [];
+  const find = z => { const seen = new Set(); while (z && !zones[z] && !seen.has(z)) { seen.add(z); z = INSTEAD[z]; } return zones[z] ? z : null; };
+  for (const [zone] of PARTS) if (!zones[zone] && INSTEAD[zone]) { const z = find(zone); if (z) shares[zone] = z; }
+  for (const [zone, z] of Object.entries(ALWAYS)) { const f = find(z); if (f) shares[zone] = f; }
+  return { waves, rows, shares, made, missing: PARTS.map(p => p[0]).filter(z => !zones[z]) };
+}
+
+/* ---- the stick ---- */
+const SOUND_FILE = /\.(wav|wave|aiff?)$/i;
+// ImportAll goes through the stick in the order the files sit on it. Reading that order here means nobody has to hunt for numbers.
+async function topOrder(dir) { const list = []; for await (const [name, h] of dir.entries()) if (h.kind === 'file' && SOUND_FILE.test(name) && !name.startsWith('.')) list.push(name.replace(SOUND_FILE, '').toUpperCase()); return list; }
+
+const copy = { say: '', cuts: null, built: null, wav: null, file: '', fit: null, stick: null, busy: false, stereo: false, name: 'Organic Hip', saved: null };
+try { copy.saved = JSON.parse(localStorage.getItem('dtx700-copy')); if (copy.saved?.name) copy.name = copy.saved.name; } catch (e) { /* no storage */ }
+const prefixOf = name => (name.toUpperCase().replace(/[^A-Z]/g, '') || 'KIT').slice(0, 5);
+const copySay = t => { copy.say = t; renderCopy(); };
+async function openRecording(f) {
+  if (copy.busy) return; copy.busy = true; copySay('Opening it. A long file takes a few seconds.'); await pause(30);
+  try { const ch = await decodeAudio(await f.arrayBuffer()); copySay('Finding the hits.'); await pause(30); copy.fit = lineUp(ch); copy.wav = ch.slice(0, 2); copy.file = f.name; recut(); copy.say = ''; }
+  catch (e) { copy.built = null; copy.say = e.message && !/decode/i.test(e.message) ? e.message : 'That file couldn\u2019t be opened. Export it as a WAV.'; }
+  copy.busy = false; renderCopy();
+}
+function recut() { copy.cuts = cutUp(copy.wav, copy.fit, copy.stereo); copy.built = buildCopy(copy.cuts, prefixOf(copy.name)); }
+function hearCut(k) { const w = copy.built?.waves[k]; if (!w) return; const e = audio(), n = ctx.createBufferSource(), b = ctx.createBuffer(w.c.ch.length, w.c.ch[0].length, RATE), g = ctx.createGain(); w.c.ch.forEach((c, i) => b.copyToChannel(c, i)); n.buffer = b; g.gain.value = Math.min(2, w.gain) * .8; n.connect(g); g.connect(e.bus); n.start(); }
+const copyFiles = () => copy.built.waves.map(w => ({ name: w.name + '.WAV', data: toWav(w.c, w.gain, copy.stereo) }));
+const copyBytes = () => copy.built.waves.reduce((t, w) => t + w.c.ch[0].length * 2 * w.c.ch.length, 0);
+
+async function copyToStick() {
+  let dir; try { dir = await showDirectoryPicker({ id: 'dtx700', mode: 'readwrite' }); } catch (e) { return copySay(e.name === 'AbortError' ? 'Nothing was written.' : `The browser wouldn\u2019t open that (${e.name}).`); }
+  const mine = new RegExp(`^${prefixOf(copy.name)}\\d\\d$`), others = (await topOrder(dir)).filter(n => !mine.test(n)); copy.stick = { dir, others };
+  if (others.length) return copySay(''); return copyWrite(false);
+}
+async function copyWrite(aside) {
+  const { dir } = copy.stick; copy.stick = null; copy.busy = true;
+  try {
+    if (aside) await setAside(dir, n => !new RegExp(`^${prefixOf(copy.name)}\\d\\d\\.WAV$`, 'i').test(n), (k, n) => copySay(`Moving your other sounds, ${k} of ${n}.`));
+    else for await (const name of dir.keys()) if (new RegExp(`^${prefixOf(copy.name)}\\d\\d\\.WAV$`, 'i').test(name)) await dir.removeEntry(name);
+    const files = copyFiles(); let k = 0; for (const f of files) { copySay(`Writing ${++k} of ${files.length}.`); await putFile(dir, f.name, f.data); }
+    const order = await topOrder(dir), names = files.map(f => f.name.slice(0, -4)); if (!names.every(n => order.includes(n))) throw new Error('some files didn\u2019t arrive');
+    copy.saved = { name: copy.name, files: names, rows: copy.built.rows, shares: copy.built.shares, order }; try { localStorage.setItem('dtx700-copy', JSON.stringify(copy.saved)); } catch (e) { /* only needed after a refresh */ }
+    copy.say = `All ${files.length} are on the stick. Eject it in Windows, then put it in the module.`;
+  } catch (e) { copy.say = `That didn\u2019t finish: ${e.message}. Nothing\u2019s lost. Try again.`; }
+  copy.busy = false; renderCopy();
+}
+async function putFile(to, name, data) { const h = await to.getFileHandle(name, { create: true }), w = await h.createWritable(); await w.write(data); await w.close(); if ((await h.getFile()).size !== (data.size ?? data.byteLength)) throw new Error(`${name} didn\u2019t copy properly`); }
+// Copies each sound into a folder on the stick and checks it before the original goes. A name that's already there gets a number.
+async function setAside(dir, which, tick) {
+  const list = []; for await (const [name, h] of dir.entries()) if (h.kind === 'file' && SOUND_FILE.test(name) && !name.startsWith('.') && which(name)) list.push(name);
+  if (!list.length) return 0; const box = await dir.getDirectoryHandle(ASIDE, { create: true }), there = new Set(); for await (const n of box.keys()) there.add(n.toUpperCase()); let k = 0;
+  for (const name of list) { tick?.(++k, list.length); let as = name; for (let n = 2; there.has(as.toUpperCase()); n++) as = name.replace(/(\.[^.]+)$/, ` ${n}$1`); there.add(as.toUpperCase()); await putFile(box, as, await (await dir.getFileHandle(name)).getFile()); await dir.removeEntry(name); }
+  return list.length;
+}
+async function copyOn() {
+  const c = copy.saved, n = Math.round(+$('#copyfirst')?.value) || 0; if (!c || !real()) return; if (n < 1 || n + c.order.length - 1 > 500) return copySay(`Type the number the module shows in front of ${c.order[0]}.`);
+  const numbers = c.files.map(f => n + c.order.indexOf(f)); copy.first = n; clearTimeout(scratch.tidy); await tidyScratch();
+  await job('Putting the kit on.', async () => { const ok = await mod.putKit(c.rows, numbers, c.shares, (d, t) => copySay(`Putting the kit on, ${d} of ${t}.`)); if (ok) await mod.rename(c.name.slice(0, 12)); await openKit(); copy.say = ok ? 'It\u2019s on. Play it, then press STORE on the module to keep it.' : 'The module didn\u2019t take all of it. Turn its dial to another kit and back, then try again.'; return copy.say; }); renderCopy();
+}
+
+function renderCopy() {
+  const box = $('#copywork'); if (!box || view !== 'copy') return; const b = copy.built, s = copy.saved, dis = copy.busy ? 'disabled' : '';
+  const name = z => `${PAD[Z[z].pad][1].toLowerCase()}${/^(Kick|Pad11Hd|Tom\dHd|Crash2Eg)$/.test(z) ? '' : ` ${Z[z].label.toLowerCase()}`}`, cap = t => t[0].toUpperCase() + t.slice(1);
+  const parts = b ? PARTS.map(([z]) => { const list = b.rows.filter(r => r.zone === z), m = b.made.find(x => x[0] === z); return list.length ? `<tr><td>${cap(name(z))}</td><td>${m ? `<span class="soft">${cap(name(m[1]))}, tuned ${m[2] < 0 ? 'lower' : 'higher'}</span>` : list.map((r, k) => `<button class="ic c${tone(k, list.length)}" type="button" data-piece="${r.wave}" aria-label="Play ${name(z)}, strength ${r.lo} to ${r.hi}">${ICON.play}</button>`).join('')}</td></tr>` : ''; }).join('') : '';
+  const last = s && s.order.at(-1), first = copy.first || 0;
+  const h = `<li><div><h3>Save the MIDI file</h3><p>It plays every part of a kit at several strengths, one at a time, for about ${Math.round(copyTimes().length / 60)} minutes.</p><button class="btn" type="button" data-copyact="midi">Save the MIDI file</button></div></li>
+  <li><div><h3>Record it in Superior Drummer</h3><ol class="bare" type="a"><li>Open Superior Drummer 3 by itself and load your kit.</li><li>Drag the MIDI file from your downloads to the very start of its Song Track.</li><li>In the Track menu choose <b>Export Song as Audio File(s)</b>. Older versions call it Bounce.</li><li>On the Advanced tab pick <b>Bounce Output Channels</b>, then export. If it makes more than one file, you want Out_1+2.</li></ol></div></li>
+  <li><div><h3>Open the recording here</h3><p>It stays on this computer. Nothing is uploaded.</p><div class="row"><label class="btn">Open the recording<input class="sr" type="file" id="copyfile" accept="audio/*,.wav,.wave,.aif,.aiff,.flac" ${dis}></label><label class="row">Kit name <input type="text" id="copyname" maxlength="12" style="width:9em" value="${esc(copy.name)}"></label></div>
+    ${b ? `<p><b>Found ${b.waves.length} sounds</b>, ${(copyBytes() / 1048576).toFixed(1)} MB. The module holds 64 MB in all. Play a few to check they\u2019re right.</p><div class="scrollx"><table class="cuts"><tbody>${parts}</tbody></table></div>${b.missing.length ? `<p class="soft">This kit has nothing for ${b.missing.map(name).join(', ')}, so the nearest sound fills in.</p>` : ''}<label class="tick"><input type="checkbox" id="copystereo"${copy.stereo ? ' checked' : ''}> Keep it in stereo, at twice the memory</label>` : ''}</div></li>
+  <li><div><h3>Put it on the stick</h3>${b ? (window.showDirectoryPicker ? `<p>Plug your USB stick into this computer. Pick the stick itself, not a folder on it.</p><button class="btn" type="button" data-copyact="stick" ${dis}>Write the sounds onto the stick</button>` : `<p>This needs Chrome or Edge on a computer.</p>`) : '<p class="soft">Once the recording is open.</p>'}
+    ${copy.stick ? `<div class="msg"><p><b>There ${copy.stick.others.length === 1 ? 'is' : 'are'} ${plural(copy.stick.others.length, 'other sound')} at the top of this stick.</b> ImportAll would bring ${copy.stick.others.length === 1 ? 'it' : 'them'} in too and fill up the module.</p><div class="row"><button class="btn" type="button" data-copyact="aside">Move them into a folder on the stick</button><button class="btn quiet" type="button" data-copyact="leave">Leave them there</button></div></div>` : ''}</div></li>
+  <li><div><h3>Import it on the module</h3><p>Put the stick in the module. MENU, Wave, Job, <b>ImportAll</b>, F3, confirm, and wait for it to finish.</p></div></li>
+  <li><div><h3>Put it on a kit</h3>${s ? `${real() ? `<p>Turn the module to a kit you don\u2019t mind replacing. It\u2019s on <b>${esc(mod.name)}</b> now.</p>` : usbBlock('Plug the cable in and connect the module.') || ''}<p>On the module open MENU, Kit, Voice. Set VoiceCategory to Wave and turn VoiceNumber until you see <b>${esc(s.order[0])}</b>. Type the number in front of it.</p><div class="finder"><input type="number" id="copyfirst" min="1" max="500" value="${first || ''}" aria-label="Number of ${esc(s.order[0])}"><button class="btn quiet" type="button" data-copyact="hear" ${real() ? '' : 'disabled'}>Hear it</button></div>${first ? `<p>Check one more: number <b>${first + s.order.length - 1}</b> should be <b>${esc(last)}</b>. If it isn\u2019t, stop here and tell Claude.</p>` : ''}<button class="btn" type="button" data-copyact="on" ${real() && first && !ed.job ? '' : 'disabled'}>Put the kit on</button>` : '<p class="soft">Once it\u2019s on the stick.</p>'}</div></li>`;
+  if (box.innerHTML !== h) keepFocus(() => { box.innerHTML = h; }); $('#copysay').textContent = copy.say;
+}
+const COPYACT = { midi: async () => copySay(await saveFile('DTX700 kit copy.mid', new Blob([copyMidi()], { type: 'audio/midi' }))), stick: copyToStick, aside: () => copyWrite(true), leave: () => copyWrite(false), on: copyOn, hear: () => { const n = Math.round(+$('#copyfirst').value) || 0; copy.first = n; if (n >= 1 && n <= 500) hearWave(n); } };
+document.addEventListener('click', e => { const t = e.target.closest('[data-copyact],[data-piece]'); if (!t) return; if (t.dataset.piece) hearCut(+t.dataset.piece); else COPYACT[t.dataset.copyact](); });
+document.addEventListener('change', e => { const t = e.target; if (t.id === 'copyfile') { const f = t.files[0]; t.value = ''; if (f) openRecording(f); } else if (t.id === 'copyname') { copy.name = t.value.replace(/[^\x20-\x7e]/g, '').trim() || 'My copy'; if (copy.wav) recut(); renderCopy(); } else if (t.id === 'copystereo') { copy.stereo = t.checked; if (copy.wav) recut(); renderCopy(); } else if (t.id === 'copyfirst') { copy.first = Math.round(+t.value) || 0; renderCopy(); } });
+
+/* ---- when a set landed in an unexpected order: read it off the stick ---- */
+async function readOrder(i) {
+  const c = picked(sent.packs[i]); let dir; try { dir = await showDirectoryPicker({ id: 'dtx700', mode: 'read' }); } catch (e) { return saying(e.name === 'AbortError' ? 'Nothing was read.' : `The browser wouldn\u2019t open that (${e.name}).`); }
+  try {
+    const order = await topOrder(dir), at = c.files.map(f => order.indexOf(f)); if (at.includes(-1)) return saying(`${c.files.find((f, k) => at[k] < 0)} isn\u2019t at the top of this stick any more, so its order can\u2019t be read.`);
+    const known = c.known || {}, base = known[c.files[0]] - at[0], numbers = at.map(k => k + base), wrong = Object.entries(known).filter(([f, n]) => numbers[c.files.indexOf(f)] !== n);
+    if (wrong.length) return saying(`The stick\u2019s order doesn\u2019t match the module (${wrong.map(([f, n]) => `${f} is ${n}, the stick says ${numbers[c.files.indexOf(f)]}`).join('; ')}). Send Claude a photo of this.`);
+    const same = numbers.every((n, k) => n === c.numbers?.[k]); c.numbers = numbers; saying(same ? 'The order was right already. Every sound is where it should be.' : 'Found it. The order is fixed now, so press Put them on this kit again.');
+  } catch (e) { saying(`The stick couldn\u2019t be read (${e.name}).`); }
+}
+
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ zone }));
 hot?.ready ? hot.ready(begin) : begin(hot?.data);
-window.kitBuilder = { get kit() { return kit; }, set kit(k) { kit = k; }, samples, makePlan, makePack, judgeHat, guessZone, Engine, Pedal, Module, Sysex, addSamples, makeSample, decodeAudio, parseAiff, readZip, render, ed, openKit, openPad, applySettings, parseKits, PretendPort, get mod() { return mod; }, get engine() { return engine; }, effective, own };   // for tinkering in the browser console
+window.kitBuilder = { get kit() { return kit; }, set kit(k) { kit = k; }, samples, makePlan, makePack, judgeHat, guessZone, Engine, Pedal, Module, Sysex, addSamples, makeSample, decodeAudio, parseAiff, readZip, render, ed, openKit, openPad, applySettings, parseKits, PretendPort, get mod() { return mod; }, get engine() { return engine; }, effective, own, rig, copy, copyMidi, copyTimes, lineUp, cutUp, buildCopy, topOrder, TRIGGER, PAD_TYPES };   // for tinkering in the browser console
 
 }
 </script>
