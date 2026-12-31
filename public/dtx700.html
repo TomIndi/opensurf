@@ -10,9 +10,13 @@
 /* Loads the newest DTX700 kit builder from this project's "dtx700" branch, so a refresh is all an update takes.
    To take the page down, delete this file and that branch. */
 (async () => {
-  const from = 'https://raw.githubusercontent.com/TomIndi/opensurf/dtx700/';
+  const project = 'TomIndi/opensurf', branch = 'dtx700'; let at = branch;
+  try {                                    // the exact version, so an update shows straight away instead of minutes later
+    const r = await fetch(`https://api.github.com/repos/${project}/commits/${branch}?${Date.now()}`, { headers: { Accept: 'application/vnd.github.sha' }, cache: 'no-store' });
+    const sha = r.ok ? (await r.text()).trim() : ''; if (/^[0-9a-f]{40}$/.test(sha)) at = sha;
+  } catch (e) { /* the branch name works too, just a little behind */ }
   try {
-    const r = await fetch(from + 'app.html?' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error(r.status);
+    const from = `https://raw.githubusercontent.com/${project}/${at}/`, r = await fetch(from + 'app.html'); if (!r.ok) throw new Error(r.status);
     const page = await r.text(); if (!/DTX700 kit builder/.test(page)) throw new Error('page');
     window.dtxLive = from; document.open(); document.write(page); document.close();
   } catch (e) {
