@@ -1479,11 +1479,11 @@ function beep() { for (const o of access?.outputs.values() || []) try { for (con
 const seenNote = {};
 function onPlay(m, t) {
   const kind = m[0] & 0xF0;
-  if (kind === 0xB0 && m[1] === 4) { hatFoot(m[2]); pedal.cc(m[2], t); if (view === 'computer') showPedal(); return; }
+  if (kind === 0xB0 && m[1] === 4) { hatFoot(m[2], t); pedal.cc(m[2], t); if (view === 'computer') showPedal(); return; }
   if (kind === 0xA0 && m[2]) { const z = mod.zoneOf[m[1]]?.[0]; if (z) engine.choke(Z[z].pad); return; }
   if (kind !== 0x90 || !m[2]) return;
   const note = m[1], vel = m[2], hat = mod.hatKind(note), z = mod.zoneOf[note]?.[0] || ZONES.find(x => x.note === note)?.id;
-  if (hat) hatWatch(hat, vel, t);
+  if (hat) hatWatch(hat, vel, t, note);
   if (check.on && hat) { check.events.push({ t: t - check.t0, kind: hat, vel }); renderCheck(); }
   if (!z || t - (seenNote[z] ?? -99) < 8) return; seenNote[z] = t;                // layers of one pad arrive together: play once
   flash(Z[z].pad); lastHit = `${PAD[Z[z].pad][1]}, ${Z[z].label.toLowerCase()}, strength ${vel}`; const p = $('#lasthit'); if (p) p.textContent = lastHit;
@@ -1731,7 +1731,7 @@ addEventListener('resize', () => { if ($('#codes').open) drawCodes(); });
 /* ---- changes sent by Claude ----
    A small public file lists ready-made changes. The page looks for a new one every half minute
    while it's open, and nothing goes on the drums until you press the button. */
-const APP = 24, PROJECT = 'TomIndi/opensurf', BRANCH = 'dtx700', RAW = `https://raw.githubusercontent.com/${PROJECT}/`, sent = { packs: [], id: '', app: 0, on: '', misses: 0, says: '', at: '', from: window.dtxLive || `${RAW}${BRANCH}/`, asked: 0 };
+const APP = 25, PROJECT = 'TomIndi/opensurf', BRANCH = 'dtx700', RAW = `https://raw.githubusercontent.com/${PROJECT}/`, sent = { packs: [], id: '', app: 0, on: '', misses: 0, says: '', at: '', from: window.dtxLive || `${RAW}${BRANCH}/`, asked: 0 };
 async function lookForChanges() {
   sent.asked = Date.now(); let at = '';
   try { const r = await fetch(`https://api.github.com/repos/${PROJECT}/commits/${BRANCH}?${Date.now()}`, { headers: { Accept: 'application/vnd.github.sha' }, cache: 'no-store' }); at = r.ok ? (await r.text()).trim() : ''; if (!/^[0-9a-f]{40}$/.test(at)) at = ''; } catch (e) { /* fall back to the branch, which can be five minutes behind */ }
@@ -1936,7 +1936,7 @@ $('#v-edit').addEventListener('change', async e => {
   else if ('lo' in d || 'hi' in d) { const lo = Math.min(127, Math.max(1, +$('[data-lo]').value || 1)), hi = Math.min(127, Math.max(lo, +$('[data-hi]').value || 127)); ok = await mod.setRange(ed.zone, l.slot, lo, hi); }
   else if (d.kit === 'vol') ok = await mod.edit([0x14, 0, 0], b => { b[16] = v; });
   else if (d.kit === 'name') { ok = await mod.rename(t.value.replace(/[^\x20-\x7e]/g, '') || 'User Kit'); await mod.refresh(); }
-  else if (d.kit === 'ramt') { ok = await mod.edit([0x14, 0x20, 0], b => { b[36] = v; }); ed.reverb.amount = v; }
+  else if (d.kit === 'ramt') { ed.reverb.amount = v; await job('Setting the reverb.', async () => { const good = await setReverb(v, (i, n) => tell(`Setting the reverb, ${i} of ${n}.`)); await openKit(); return good ? (v ? 'If you hear no reverb at all, press KIT on the module, then hold SHIFT and press F2. That switches its effects on and off.' : '') : 'The module didn\u2019t take all of that.'; }); hitNow(); return; }
   else if (d.kit === 'rtype') { const [a, b] = t.value.split(',').map(Number), was = await mod.read([0x14, 0x20, 0]); if (was && !mod.before?.has('20,32,0')) (mod.before = mod.before || new Map()).set('20,32,0', was); mod.nudge([0x14, 0x20, 0], 0, [a, b]); await pause(120); const now = await mod.read([0x14, 0x20, 0]); ok = now && now[0] === a && now[1] === b; if (ok) ed.reverb = { type: t.value, amount: now[36] }; }
   else if (d.foot2 === 'close') { ok = await mod.edit([0, 1, 0], b => { b[3] = v + 64; }); ed.pedal.close = v; }
   else if (d.foot2 === 'splash') { ok = await mod.edit([0, 1, 0], b => { b[4] = v; }); ed.pedal.splash = v; }
@@ -2065,10 +2065,17 @@ $('#v-edit').addEventListener('change', async e => {
 rig.width = .42; try { const w = parseFloat(localStorage.getItem('dtx700-width')); if (w >= 0 && w <= 1) rig.width = w; } catch (e) { /* no storage here */ }
 const panOf = pad => pad === 'kick' || pad === 'snare' ? 64 : Math.round(64 + rig.width * Math.max(-46, Math.min(46, ((rig.spots['d' + pad] || PAD[pad][3])[0] - 50) * 1.1)));
 async function setWidth(tick) { const notes = new Map(); let ok = true, k = 0; for (const p of MIX) for (const n of mod.padNotes(p)) if (!notes.has(n)) notes.set(n, p); for (const [n, p] of notes) { ok = await mod.edit(mod.voice(n), b => { b[4] = panOf(p); }) && ok; tick?.(++k, notes.size); } return ok; }
-const ROOM = { kick: 6, snare: 30, tom1: 30, tom2: 30, tom3: 28, tom4: 28, hihat: 16, ride: 24, crash1: 28, crash2: 28 }, TOM_UP = 300, TOM_DOWN = 530;
+const ROOM = { kick: 8, snare: 46, tom1: 46, tom2: 46, tom3: 42, tom4: 42, hihat: 24, ride: 36, crash1: 42, crash2: 42 }, TOM_UP = 300, TOM_DOWN = 530;
 // The recording's soft and hard hits were made equally loud, leaving it to the module to tell them apart. It doesn't do enough of that, so the softer layers step down:
 // this is how loud the softest one ends up next to the hardest. Ghost notes have to stay audible, so the snare barely moves.
 const SOFTEST = { kick: .46, snare: .82, tom1: .52, tom2: .52, tom3: .52, tom4: .52, hihat: .64, ride: .58, crash1: .48, crash2: .48 };
+// Reverb passes three levels on its way out: the sound's own send, the drum channel's send and the reverb's return. Moving only the last
+// one does next to nothing when the first two are low, so this moves them all. amount runs 0 to 127, and 64 is a normal room.
+async function setReverb(amount, tick) {
+  let ok = await mod.edit([0x14, 0x20, 0], b => { b[36] = amount; }); const ch = await mod.read([0x15, 9, 0]); if (ch?.length === 14 && amount) ok = await mod.edit([0x15, 9, 0], b => { b[10] = Math.max(b[10], 110); }) && ok;
+  if (!rig.imported) return ok; const notes = new Map(); let k = 0; for (const p of MIX) for (const n of mod.padNotes(p)) if (!notes.has(n)) notes.set(n, p);
+  for (const [n, p] of notes) { ok = await mod.edit(mod.voice(n), b => { b[5] = Math.min(127, Math.round(ROOM[p] * amount / 64)); }) && ok; tick?.(++k, notes.size); } return ok;
+}
 async function fillOut(tick) {
   await mod.refresh(); const notes = new Map(), now = new Map(); let top = 0, ok = true, k = 0; for (const p of MIX) for (const n of mod.padNotes(p)) if (!notes.has(n)) notes.set(n, p);
   for (const n of notes.keys()) { const b = await mod.read(mod.voice(n)); if (!b || b.length !== 26) return false; now.set(n, b); top = Math.max(top, b[3]); }
@@ -2078,6 +2085,8 @@ async function fillOut(tick) {
     ok = await mod.edit(mod.voice(n), b => { b[3] = b[3] && Math.max(1, Math.min(127, Math.round(b[3] * 127 / top * (step.get(n) || 1)))); b[4] = panOf(p); b[5] = Math.max(b[5], ROOM[p]); const by = p === 'tom1' && raise ? TOM_UP : p === 'tom4' ? -drop : 0; if (by) { const t = Math.max(0, Math.min(4800, tuneOf(n) + by)); b[8] = t >> 7; b[9] = t & 127; } }) && ok; tick?.(++k, notes.size);
   }
   if (copied() && !copy.saved.foot) await mod.doubleZone('HHFtCl');           // a foot close is a quiet thing on a recording, and gets lost under everything else
+  const ch = await mod.read([0x15, 9, 0]); if (ch?.length === 14) await mod.edit([0x15, 9, 0], b => { b[10] = Math.max(b[10], 110); });
+  if (copied() && !/[a-z0-9]/i.test(mod.name.replace(/^(user|init) ?kit\s*\d*$/i, ''))) await mod.rename(copy.saved.name);        // a kit that's lost its name gets it back
   await ghostNotes(); return await mod.edit([0x14, 0, 0], b => { b[16] = 127; }) && ok;
 }
 // Yamaha's own 720K Normal response, read from the module before anything was changed: the way back if a pad ends up worse.
@@ -2089,27 +2098,42 @@ async function stockPad(pad) { const b = STOCK[pad], at = [0x21, TRIGGER[pad], 0
 async function ghostNotes() { const at = [0x21, 0, 0], b = await mod.read(at); if (b?.length === 22 && (b[2] || b[3] > 2)) return mod.edit(at, x => { x[2] = 0; x[3] = 1; x[5] = 1; }); return true; }
 const mine = () => real() && rig.imported, copied = () => mine() && typeof copy !== 'undefined' && !!copy.saved;
 function drawFuller() {
-  const box = $('#fuller'); if (rig.full && mod?.name !== rig.full) rig.full = ''; box.hidden = !mine(); if (box.hidden) return; const on = rig.full === mod.name;
-  const h = `<p><b>From Claude: ${esc(mod.name)}, fuller</b></p>${on ? '<p>It\u2019s on. Play it, then press STORE on the module to keep it. Undo my changes takes it off.</p>' : `<p>Turns every pad up, makes soft hits softer, spreads the pads left to right the way yours are set up, adds a little room, makes the foot stomp louder, tunes Tom 1 above Tom 2 and takes the extra tom a bit lower.</p><button class="btn" type="button" data-rig="fuller" ${ed.job ? 'disabled' : ''}>Make it louder, wider and more dynamic</button>`}<label class="hit wide">Width <input type="range" min="0" max="100" step="2" value="${Math.round(rig.width * 100)}" data-width ${ed.job ? 'disabled' : ''}><output>${Math.round(rig.width * 100)}%</output></label>`;
+  const box = $('#fuller'); if (rig.full && mod?.name !== rig.full) rig.full = ''; box.hidden = !mine(); if (box.hidden) return; const on = !!rig.full && rig.full === mod.name;
+  const h = `<p><b>From Claude: ${esc(mod.name || 'this kit')}, fuller</b></p>${on ? '<p>It\u2019s on. Play it, then press STORE on the module to keep it. Undo my changes takes it off.</p>' : `<p>Turns every pad up, makes soft hits softer, spreads the pads left to right the way yours are set up, adds a little room, makes the foot stomp louder, tunes Tom 1 above Tom 2 and takes the extra tom a bit lower.</p><button class="btn" type="button" data-rig="fuller" ${ed.job ? 'disabled' : ''}>Make it louder, wider and more dynamic</button>`}<label class="hit wide">Width <input type="range" min="0" max="100" step="2" value="${Math.round(rig.width * 100)}" data-width ${ed.job ? 'disabled' : ''}><output>${Math.round(rig.width * 100)}%</output></label>`;
   if (box.innerHTML !== h) keepFocus(() => { box.innerHTML = h; });
 }
 
 /* ---- open hits that vanish ----
    A hard hit shakes the pedal's sensor. With the foot already resting nearly closed, that shake reads as a stomp a few thousandths of a
    second after the hit, and the stomp cuts the open hat off. A real stomp comes later than that. This watches for it while you play. */
-Object.assign(rig, { open: null, foot: 0, from: 128, cuts: [], dodged: 0 }); const RED = 105, SHAKE = 25;
-function hatWatch(kind, vel, t) {
+Object.assign(rig, { open: null, foot: 0, from: 128, cuts: [], dodged: 0, tape: [], lows: [], why: null }); const RED = 105, SHAKE = 25;
+function hatWatch(kind, vel, t, note) {
+  rig.tape.push({ t, kind, vel, note, foot: rig.foot, low: Math.min(rig.foot, ...rig.lows.filter(x => t - x[0] < 250).map(x => x[1])) }); if (rig.tape.length > 80) rig.tape.shift();
   if (kind === 'open') { rig.open = { t, vel, foot: rig.foot }; return; } if (kind !== 'foot' || !rig.open || t - rig.open.t > SHAKE) return;
   if (vel >= rig.from) { rig.cuts.push({ vel, ms: Math.round(t - rig.open.t), hit: rig.open.vel, foot: rig.open.foot }); drawHatCard(); } else rig.dodged++; rig.open = null;
 }
-function hatFoot(raw) { rig.foot = raw; const b = $('#hatbar'); if (b) { b.style.width = raw / 1.27 + '%'; b.classList.toggle('red', raw >= RED); $('#hatnum').textContent = raw; } }
+function hatFoot(raw, t = performance.now()) { rig.lows.push([t, rig.foot]); if (rig.lows.length > 60) rig.lows.shift(); rig.foot = raw; const b = $('#hatbar'); if (b) { b.style.width = raw / 1.27 + '%'; b.classList.toggle('red', raw >= RED); $('#hatnum').textContent = raw; } }
 const stompNow = () => Math.min(118, Math.max(...rig.cuts.map(c => c.vel)) + 6);
 function drawHatCard() {
   const box = $('#hatcard'); box.hidden = !(real() && rig.cuts.length); if (box.hidden) return; const c = rig.cuts.at(-1);
   const h = `<p><b>Caught it. Your open hat was cut off ${rig.cuts.length === 1 ? 'once' : `${rig.cuts.length} times`}.</b></p><p>You hit it at strength ${c.hit}, and ${c.ms} thousandths of a second later the pedal reported a stomp at ${c.vel}. That\u2019s the hit shaking the pedal, not your foot.${c.foot >= RED ? ' Your foot was resting nearly closed.' : ''}</p><button class="btn" type="button" data-rig="stomp" ${ed.job ? 'disabled' : ''}>Stop that happening</button>`;
   if (box.innerHTML !== h) keepFocus(() => { box.innerHTML = h; });
 }
-const hatPanel = () => `<div class="stack feel"><h3>If open hits vanish</h3><p>Rest your foot the way you do when you play open. If the bar goes red, a hard hit can shake the pedal shut. Lift your foot a little, or raise the clutch on the stand, until it isn\u2019t red.</p><div class="meter pedal"><i id="hatbar" class="${rig.foot >= RED ? 'red' : ''}" style="width:${rig.foot / 1.27}%"></i></div><p class="soft">Pedal at <span id="hatnum">${rig.foot}</span>. Red starts at ${RED}.</p>
+// Pressed straight after a hit went missing: says what the module reported in the last few seconds, and so where the hit was lost.
+function whatHappened() {
+  const now = performance.now(), T = rig.tape.filter(e => now - e.t < 7000), open = T.filter(e => e.kind === 'open'), secs = e => `${Math.max(1, Math.round((now - e.t) / 1000))} s ago`, list = a => a.map(e => e.vel).join(', ');
+  const after = (h, kind, ms) => T.find(e => e.kind === kind && e.t >= h.t && e.t - h.t <= ms && (kind !== 'foot' || e.vel >= rig.from)), cut = open.map(h => [h, after(h, 'foot', 90) || after(h, 'closed', 60)]).filter(x => x[1]), shut = T.filter(e => e.kind === 'closed' && e.low < 60);
+  if (!T.length) return { t: 'Nothing at all came from the hi-hat in the last 7 seconds. The hit never got out of the pad, so it isn\u2019t the sound. Check both hi-hat cables are pushed right in, and hit nearer the logo, where the sensor is.' };
+  if (cut.length) { const [h, c] = cut.at(-1); return c.kind === 'foot' ? { t: `Your hit arrived at strength ${h.vel}. ${Math.round(c.t - h.t)} thousandths of a second later the pedal reported a stomp at ${c.vel}, and that cut it off.`, fix: 'stomp', vel: c.vel } : { t: `Your hit arrived at strength ${h.vel}, then the same hit was reported again as closed, which cut it off. The pedal jumped as you hit. Raise the clutch on the stand a few millimetres.` }; }
+  if (shut.length && (!open.length || shut.at(-1).t > open.at(-1).t)) { const c = shut.at(-1); return { t: `Your last hit, ${secs(c)}, counted as closed. The pedal jumped from ${c.low} to ${c.foot} as you hit it. Raise the clutch on the stand a few millimetres so the hats sit further apart.` }; }
+  if (!open.length) return { t: `The hi-hat sent ${plural(T.length, 'hit')} in the last 7 seconds, and none of them was open. The pedal is at ${rig.foot} of 127 now.` };
+  const weak = open.filter(e => e.vel < 25), hard = open.filter(e => e.vel > 100); if (weak.length && open.length > weak.length) return { t: `Every hit arrived, but ${weak.length === 1 ? 'one came' : `${weak.length} came`} through very weak, at ${list(weak)}, next to ${list(open.filter(e => e.vel >= 25).slice(-4))}. That\u2019s the pad misreading a hit. Hit nearer the logo, or press Fit this pad to how I hit.` };
+  return { t: `Every open hit in the last 7 seconds arrived, at ${list(open.slice(-8))}, and nothing cut them off. So the module played them, and the sound itself is the problem${hard.length ? ', most likely the one for your hardest hits' : ''}.`, fix: 'sound' };
+}
+async function hearTop() { const z = rig.topZone || 'HHBwOp'; for (const l of mod.layers(z)) { $('#hatwhy').textContent = `Playing the sound for strengths ${l.lo} to ${l.hi}.`; mod.play(l.note, l.hi); await pause(1500); } $('#hatwhy').textContent = 'You should have heard each sound louder than the last. If the last one was missing, press Use the one below it.'; }
+async function dropTop() { let ok = true; for (const z of ['HHBwOp', 'HHEgOp']) { const L = mod.layers(z); if (L.length < 2) continue; const b = await mod.read(mod.voice(L.at(-2).note)); ok = !!b && await mod.edit(mod.voice(L.at(-1).note), x => { x[0] = b[0]; x[1] = b[1]; x[2] = b[2]; }) && ok; } return ok; }
+const whyPanel = () => `<div class="row"><button class="btn" type="button" data-rig="why" ${real() ? '' : 'disabled'}>An open hit just vanished</button></div><p class="soft">Press it within a few seconds of it happening.</p>${rig.why ? `<div class="msg"><p role="status">${esc(rig.why.t)}</p><div class="row">${rig.why.fix === 'stomp' ? '<button class="btn" type="button" data-rig="whystomp">Stop that happening</button>' : rig.why.fix === 'sound' ? '<button class="btn" type="button" data-rig="heartop">Play me the open sounds</button><button class="btn quiet" type="button" data-rig="droptop">Use the one below it</button>' : ''}</div><p class="soft" id="hatwhy" role="status"></p></div>` : ''}`;
+const hatPanel = () => `<div class="stack feel"><h3>If open hits vanish</h3>${whyPanel()}<p>Rest your foot the way you do when you play open. If the bar goes red, a hard hit can shake the pedal shut. Lift your foot a little, or raise the clutch on the stand, until it isn\u2019t red.</p><div class="meter pedal"><i id="hatbar" class="${rig.foot >= RED ? 'red' : ''}" style="width:${rig.foot / 1.27}%"></i></div><p class="soft">Pedal at <span id="hatnum">${rig.foot}</span>. Red starts at ${RED}.</p>
   <label class="hit set"><span>Stomp to close</span><input type="range" min="2" max="127" value="${Math.min(127, rig.from)}" data-stomp ${ed.job ? 'disabled' : ''}><output>${rig.from > 127 ? 'never' : rig.from}</output></label><p class="soft">Only a stomp at least this strong cuts the open hat off. Raise it if open hits still vanish. Lower it if your stomps don\u2019t close the hat.</p></div>`;
 
 /* ---- strengths as you play, and the two extra pads ---- */
@@ -2189,7 +2213,9 @@ const RIG = {
   extras: setUpExtras, move: () => { rig.moving = !rig.moving; $('#rug2').classList.toggle('moving', rig.moving); tell(rig.moving ? 'Drag each pad to where yours really is.' : ''); renderEdit(); },
   reset: () => { for (const k of Object.keys(rig.spots)) if (k[0] === shape()) delete rig.spots[k]; keepSpots(); placePads(); },
   lower: () => job('Making it a lower low tom.', async () => { const ok = await lowerTom(); await openKit(); return ok ? 'It\u2019s the low tom, four semitones down. Press STORE on the module to keep it.' : 'The module didn\u2019t take all of that.'; }),
-  stomp: () => stompJob(stompNow()),
+  stomp: () => stompJob(stompNow()), why: () => { const last = rig.tape.filter(e => e.kind === 'open').at(-1); rig.topZone = last && mod.zoneOf[last.note]?.[0] || 'HHBwOp'; rig.why = whatHappened(); renderEdit(); },
+  whystomp: () => { const v = rig.why.vel; rig.why = null; return stompJob(Math.min(118, v + 6)); }, heartop: hearTop,
+  droptop: () => job('Swapping the hardest open sound.', async () => { const ok = await dropTop(); rig.why = null; await openKit(); return ok ? 'Hard open hits now use the sound just below. Play some, then press STORE on the module to keep it.' : 'The module didn\u2019t take that.'; }),
   stock: () => job('Putting the pad back.', async () => { const ok = await stockPad(Z[ed.zone].pad); await openPad(ed.zone, ed.slot); return ok ? 'Back to Yamaha\u2019s setting for this pad.' : 'The module didn\u2019t accept that.'; }),
   fit: fitPad, fitcrash: async () => { await openPad('Crash2Bw'); return fitPad(); }, fitstop: () => rig.quit?.(),
   fuller: () => job('Filling it out.', async () => { const ok = await fillOut((i, n) => tell(`Filling it out, ${i} of ${n}.`)); rig.mix = null; await openKit(); if (ok) rig.full = mod.name; return ok ? 'It\u2019s louder, wider and more dynamic now. Press STORE on the module to keep it.' : 'The module didn\u2019t take all of that. Press the button again.'; }),
@@ -2361,7 +2387,7 @@ async function copyOn() {
   const c = copy.saved, n = Math.round(+$('#copyfirst')?.value) || 0; if (!c || !real()) return; at('on'); if (n < 1 || n + c.files.length - 1 > 500) return copySay(`Type the number the module shows in front of ${c.files[0]}.`);
   // Written one after another onto a clear stick, they go in one after another
   const numbers = c.files.map((f, k) => n + k); copy.first = n; clearTimeout(scratch.tidy); await tidyScratch();
-  await job('Putting the kit on.', async () => { const ok = await mod.putKit(lowerExtra(c), numbers, c.shares, (d, t) => copySay(`Putting the kit on, ${d} of ${t}.`, [d, t])); if (ok) { rig.imported = true; await mod.rename(c.name.slice(0, 12)); if (await fillOut((d, t) => copySay(`Balancing it, ${d} of ${t}.`, [d, t]))) rig.full = mod.name; } await openKit(); copy.bar = null; copy.good = copy.isOn = !!ok; copy.say = ok ? 'It\u2019s on, with the extra tom lower than the low tom and Crash 2 as a second crash. Play it, then press STORE on the module to keep it.' : 'The module didn\u2019t take all of it. Turn its dial to another kit and back, then try again.'; return copy.say; }); renderCopy();
+  await job('Putting the kit on.', async () => { const ok = await mod.putKit(lowerExtra(c), numbers, c.shares, (d, t) => copySay(`Putting the kit on, ${d} of ${t}.`, [d, t])); await mod.rename(c.name.slice(0, 12)); if (ok) { rig.imported = true; if (await fillOut((d, t) => copySay(`Balancing it, ${d} of ${t}.`, [d, t]))) rig.full = mod.name; } await openKit(); copy.bar = null; copy.good = copy.isOn = !!ok; copy.say = ok ? 'It\u2019s on, with the extra tom lower than the low tom and Crash 2 as a second crash. Play it, then press STORE on the module to keep it.' : 'The module didn\u2019t take all of it. Turn its dial to another kit and back, then try again.'; return copy.say; }); renderCopy();
 }
 
 function renderCopy() {
