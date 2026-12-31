@@ -129,7 +129,7 @@ border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' w
       <li><div><p>Hit your open hat ten times, then work the pedal slowly up and down.</p></div></li>
       <li><div><p>Make the report. It reads every setting it can and changes nothing.</p><div class="row"><button class="btn" type="button" data-ed="report">Make the report</button><button class="btn quiet" type="button" data-ed="codes" hidden>Show the squares again</button><button class="btn quiet" type="button" data-ed="log">Show Claude what happened</button></div></div></li>
       <li><div><p>Take a photo of the squares that appear and send it to your chat with Claude.</p></div></li>
-      <li><div><p>Type the line Claude sends back.</p><div class="row"><input type="text" id="line" aria-label="Line from Claude" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="16.31.19=0 #AB"><button class="btn" type="button" data-ed="line">Put it on</button></div><p class="soft" id="linemsg" role="status"></p></div></li>
+      <li><div><p>Type the line Claude sends back.</p><div class="row"><input type="text" id="line" aria-label="Line from Claude" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="16.31.19=0 #AB"><button class="btn" type="button" data-ed="line">Put it on</button><button class="btn quiet" type="button" data-ed="look">Look for changes from Claude</button></div><p class="soft" id="linemsg" role="status"></p></div></li>
     </ol>
     <p class="soft">Files work too. The report is saved to your downloads, and you can <label class="link">open a settings file<input class="sr" type="file" id="settingsfile" accept=".json"></label>.</p>
   </div></div>
@@ -1604,11 +1604,15 @@ addEventListener('resize', () => { if ($('#codes').open) drawCodes(); });
 /* ---- changes sent by Claude ----
    A small public file lists ready-made changes. The page looks for a new one every half minute
    while it's open, and nothing goes on the drums until you press the button. */
-const APP = 6, LIVE = window.dtxLive || 'https://raw.githubusercontent.com/TomIndi/opensurf/dtx700/', sent = { packs: [], id: '', app: 0, on: '', misses: 0, says: '' };
+const APP = 7, PROJECT = 'TomIndi/opensurf', BRANCH = 'dtx700', RAW = `https://raw.githubusercontent.com/${PROJECT}/`, sent = { packs: [], id: '', app: 0, on: '', misses: 0, says: '', at: '', from: window.dtxLive || `${RAW}${BRANCH}/`, asked: 0 };
 async function lookForChanges() {
+  sent.asked = Date.now(); let at = '';
+  try { const r = await fetch(`https://api.github.com/repos/${PROJECT}/commits/${BRANCH}?${Date.now()}`, { headers: { Accept: 'application/vnd.github.sha' }, cache: 'no-store' }); at = r.ok ? (await r.text()).trim() : ''; if (!/^[0-9a-f]{40}$/.test(at)) at = ''; } catch (e) { /* fall back to the branch, which can be five minutes behind */ }
+  if (at && at === sent.at) return;
   try {
-    const r = await fetch(`${LIVE}changes.json?${Date.now()}`, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status);
-    const s = await r.json(); if (!Array.isArray(s.packs)) throw new Error('form'); const fresh = s.id !== sent.id || s.app !== sent.app; Object.assign(sent, { misses: 0, id: s.id, app: +s.app || 0, packs: s.packs }); if (fresh) { sent.on = sent.says = ''; renderSent(); }
+    const from = `${RAW}${at || BRANCH}/`, r = await fetch(`${from}changes.json`, { cache: at ? 'default' : 'no-store' }); if (!r.ok) throw new Error(r.status);
+    const s = await r.json(); if (!Array.isArray(s.packs)) throw new Error('form'); const fresh = s.id !== sent.id || s.app !== sent.app;
+    Object.assign(sent, { misses: 0, at, from, id: s.id, app: +s.app || 0, packs: s.packs }); if (fresh) { sent.on = sent.says = ''; renderSent(); }
   } catch (e) { sent.misses++; }
 }
 function renderSent() {
@@ -1622,13 +1626,14 @@ function renderSent() {
 function wavePack(p, i) {
   return `<div class="pack tall"><p><b>From Claude: ${esc(p.name)}</b></p><p>${esc(p.what || '')}</p><ol class="bare"><li><button class="btn quiet" type="button" data-zip="${i}">Get the files</button> Unzip them and copy them to the top of your USB stick, not inside a folder.</li><li>Put the stick in the module. MENU, Wave, Job, Import All, then EXECUTE.</li><li>In MENU, Wave, find <b>${esc(p.first)}</b>. What number is it? <input type="number" id="wave${i}" min="1" max="${501 - p.count}" value="${sent.first || 1}" aria-label="Number of ${esc(p.first)}" style="width:5em"></li><li><button class="btn" type="button" data-pack="${i}" ${ed.job ? 'disabled' : ''}>Put them on this kit</button></li></ol></div>`;
 }
-async function getZip(i) { const p = sent.packs[i]; sent.says = 'Getting the files.'; renderSent(); try { const r = await fetch(`${LIVE}${p.zip}?${Date.now()}`, { cache: 'no-store' }); if (!r.ok) throw 0; sent.says = await saveFile(p.save || p.zip, await r.blob()); } catch (e) { sent.says = 'They didn\u2019t download. Check this computer is online and try again.'; } renderSent(); }
+async function getZip(i) { const p = sent.packs[i]; sent.says = 'Getting the files.'; renderSent(); try { const r = await fetch(sent.from + p.zip); if (!r.ok) throw 0; sent.says = await saveFile(p.save || p.zip, await r.blob()); } catch (e) { sent.says = 'They didn\u2019t download. Check this computer is online and try again.'; } renderSent(); }
 async function putWavesOn(p, i) {
   const n = Math.round(+$('#wave' + i).value) || 0; if (n < 1 || n > 501 - p.count) { sent.says = 'Type the number the module shows beside the first file.'; return renderSent(); }
   sent.first = n; sent.says = ''; await job('Putting the new sounds on.', async () => { const ok = await mod.putWaves(p.rows, n, (d, t) => tell(`Putting the new sounds on, ${d} of ${t}.`)); await openKit(); sent.says = ok ? 'They\u2019re on. Play them, then press STORE on the module to keep them. Undo my changes takes them off.' : 'The module didn\u2019t take all of it. Press Undo my changes, then try again.'; return sent.says; }); renderSent();
 }
 async function putOn(i) { if (sent.packs[i]?.zip) return real() && putWavesOn(sent.packs[i], i); const p = sent.packs[i]; if (!p || !real()) return; sent.says = ''; await applyList(p.settings, x => { sent.says = x; if (!/Not accepted/.test(x)) sent.on = p.name; }); renderSent(); }
-if (!framed) { setInterval(() => { if (!document.hidden && view === 'edit' && sent.misses < 4) lookForChanges(); }, 30000); addEventListener('focus', () => { if (sent.misses < 4) lookForChanges(); }); setTimeout(lookForChanges, 1500); }
+// GitHub allows 60 looks an hour from one connection, so: every minute and a half, and when you come back to the page.
+if (!framed) { setInterval(() => { if (!document.hidden && view === 'edit' && sent.misses < 4) lookForChanges(); }, 90000); addEventListener('focus', () => { if (Date.now() - sent.asked > 20000) lookForChanges(); }); setTimeout(lookForChanges, 1200); }
 
 /* ------------------------------------------------------------------
    11. THE LIVE EDITOR
@@ -1760,6 +1765,7 @@ const EDIT = {
   unlayer: () => job('Removing the layer.', async () => { const ok = await mod.dropLayer(ed.zone, ed.slot); await openPad(ed.zone); return ok ? '' : 'The module didn’t accept that.'; }),
   split: () => job('Splitting by strength.', async () => { const ok = await mod.splitRanges(ed.zone); await openPad(ed.zone, ed.slot); return ok ? '' : 'The module didn’t accept that.'; }),
   report: () => job('Reading everything. This takes a couple of minutes.', async () => { const r = await mod.report((i, n) => tell(`Reading everything, ${Math.round(i / n * 100)}%.`)); if (hosted) return 'It read fine. Saving works from your saved copy.'; await saveFile('DTX700 report.json', new Blob([JSON.stringify(r)])); try { await makeCodes(r); showCodes(); } catch (e) { return 'The report is saved as DTX700 report.json. Send that file to Claude.'; } return 'Send the photo to Claude. The report is also saved as DTX700 report.json.'; }),
+  look: async () => { $('#linemsg').textContent = 'Looking.'; await lookForChanges(); $('#linemsg').textContent = sent.misses ? 'Couldn\u2019t check. Is this computer online?' : sent.packs.length ? 'Up to date. Anything from Claude is at the top of the page.' : 'Nothing new yet.'; renderSent(); },
   codes: () => showCodes(), log: async () => { await makeCodes({ made: new Date().toISOString(), browser: navigator.userAgent, port: mod?.out.name || [...trace.ports.keys()].join(), device: mod?.dev, identity: mod?.identity, kit: mod?.name, no: mod?.kitNo, blocks: {}, played: [], log: trace.log }); showCodes(); }, nextcodes: () => { snap.page++; drawCodes(); }, prevcodes: () => { snap.page--; drawCodes(); }, hidecodes: () => $('#codes').close(),
   line: () => { const l = parseLine($('#line').value); if (!l) { $('#linemsg').textContent = $('#line').value.trim() ? 'That line has a typing mistake somewhere. Check it against your phone.' : 'Type the line from Claude first.'; return; } $('#linemsg').textContent = ''; return applyList(l, x => { $('#linemsg').textContent = x; }); },
 };
