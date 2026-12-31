@@ -1050,7 +1050,7 @@ Object.assign(Module.prototype, {
   // Reads every block a real DTX700 is known to have, and nothing else. Only asks questions.
   async report(tick) {
     const blocks = {}, hex = d => d.map(x => x.toString(16).padStart(2, '0')).join(''), list = [...KIT_BLOCKS, ...SYSTEM_BLOCKS]; let i = 0, missed = 0;
-    for (const a of list) { const r = await this.ask(a) || await this.ask(a); if (r) { blocks[a.join()] = hex(r.data); missed = 0; } else if (++missed > 4) break; tick?.(++i, list.length); }
+    for (const a of list) { const r = await this.ask(a) || await this.ask(a); if (r) { blocks[a.join()] = hex(r.data); missed = 0; } else if (++missed > 4) { if (!await this.ask([0x14, 0, 0])) break; missed = 0; } tick?.(++i, list.length); }
     return { app: 'dtx700-kit-builder', kind: 'report', made: new Date().toISOString(), browser: navigator.userAgent, port: this.out.name, device: this.dev, identity: this.identity, kit: this.name, no: this.kitNo || 0, blocks, played: this.heard || [], log: trace.log };
   },
 });
