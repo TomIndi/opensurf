@@ -207,7 +207,7 @@ border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' w
       <h2>The jump from closed to open</h2>
       <p>That one is built in. The DTX700 has an open sound and a closed sound, with one point where it swaps between them. No sample can hide that completely, but you can soften it.</p>
       <ol>
-        <li>MENU, Utility, Pad: lower <b>FootClosePos</b>. The swap then happens with the hat nearly shut.</li>
+        <li>MENU, Utility, Pad: raise <b>FootClosePos</b>. The swap then happens with the hat nearly shut.</li>
         <li>For the module’s own sounds: KIT, INST, hit the hat, press F2 (CLUTCH) and turn the dial until the open sound suits.</li>
         <li>For a hat sample you’ve imported: MENU, Wave, Common, lower <b>HHCtrlSens</b>. The open sound then dies away faster as the pedal comes down.</li>
       </ol>
@@ -1404,7 +1404,7 @@ $('#topcym').style.transformOrigin = '320px 180px';
 const check = { on: false, events: [], t0: 0, played: 20, result: null, group: null, fix: '' };
 const VERDICT = {
   cut: ['The open sound is being cut off', 'The module heard your hits, then read a foot close straight after and silenced them. Setting AltGroup to off for HHFtCl fixes that.'],
-  closed: ['Open hits are read as closed', 'The module thinks the pedal is down. Raise the pad a little on its clutch, or lower FootClosePos in MENU, Utility, Pad.'],
+  closed: ['Open hits are read as closed', 'The module thinks the pedal is down. Raise the pad a little on its clutch, or raise FootClosePos in MENU, Utility, Pad.'],
   missed: ['Some hits never reached the module', 'That’s the pad, cable or sensitivity, not the sound. Strike near the logo, try the stereo cable from another pad, and raise Gain in Trigger, Pad until a hard hit reads 90 to 95%.'],
   clean: ['Every hit arrived and nothing cut it off', 'If you still hear gaps, try another kit. The fault is in that kit’s hi-hat sounds or volume.'],
 };
