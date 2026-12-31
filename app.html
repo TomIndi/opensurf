@@ -101,6 +101,7 @@ border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' w
 .ask .steps{margin:0;width:min(100%,46em)}.ask .steps .row{margin-top:10px}.steps #line{width:min(100%,24em);font-variant-numeric:tabular-nums}.ask .steps p{margin:0}.ask .steps .soft:not(:empty){margin-top:8px}.link{text-decoration:underline;cursor:pointer}.link:focus-within{outline:3px solid var(--brass);outline-offset:3px}
 .pack{display:flex;gap:14px;align-items:center;justify-content:space-between;justify-self:stretch}.pack.tall{display:grid;justify-content:stretch}.bare{margin:0;padding-left:1.3em;display:grid;gap:10px}.bare .btn{margin:6px 10px 0 0}.finder{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;align-items:center}.finder .btn{margin:0!important;min-width:48px;padding-inline:12px}.spot{display:inline-flex;gap:8px;align-items:center;margin-right:14px}.finder input{width:4.6em;text-align:center;font-weight:700}.plain{background:none;border:0;padding:12px 0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer;text-align:left}.pack p{margin:0}.pack .btn{flex:none}
 #codes{width:100vw;height:100vh;max-width:none;max-height:none;margin:0;border:0;padding:12px;background:#fff;color:#111;overflow:auto}#codes .codebar{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:center;margin-bottom:12px}#codes p{margin:0;max-width:none}#codes .btn.quiet{background:#fff;color:#111;border-color:#111}#codegrid{display:grid;gap:16px;justify-content:center}#codes canvas{display:block;image-rendering:pixelated}
+.padhead{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:14px}.padhead h2{margin:0}
 .feel{border-top:2px solid var(--line);padding-top:16px}.ask{max-width:1240px;margin:0 auto;padding:0 16px 56px}.ask>div{background:var(--tint);border-radius:12px;padding:22px clamp(16px,3vw,32px);display:grid;gap:12px;justify-items:start}
 </style>
 <section class="view" id="v-edit" aria-label="Edit live">
@@ -1023,6 +1024,14 @@ Object.assign(Module.prototype, {
   sharedWith(id, note) { return (this.zoneOf[note] || []).filter(z => z !== id); },
   play(note, vel) { this.out.send([0x99, note, vel]); setTimeout(() => { try { this.out.send([0x89, note, 0]); } catch (e) { /* unplugged */ } }, 250); },
 
+  // Turns a whole pad up or down: every zone and every layer moves together, so the balance inside the pad stays.
+  async padVolume(pad, by) {
+    const notes = [...new Set(ZONES.filter(z => z.pad === pad && !z.computerOnly).flatMap(z => this.layers(z.id).map(l => l.note)))]; let ok = true;
+    const now = []; for (const n of notes) { const b = await this.read(this.voice(n)); if (b) now.push([n, b[3]]); }
+    if (by > 1 && now.some(([, v]) => v >= 127)) return { ok: true, limit: true };
+    for (const [n, v] of now) ok = await this.edit(this.voice(n), b => { b[3] = v && Math.max(1, Math.min(127, by > 1 ? Math.max(v + 1, Math.round(v * by)) : Math.min(v - 1, Math.round(v * by)))); }) && ok;
+    return { ok, notes };
+  },
   // Puts imported waves on some pads and leaves the rest of the kit alone. Each row is one layer: zone, strengths, wave, volume, and what it cuts.
   // numbers says where each sound landed on the module, in the order the rows count them.
   async putWaves(rows, numbers, tick) {
@@ -1609,7 +1618,7 @@ addEventListener('resize', () => { if ($('#codes').open) drawCodes(); });
 /* ---- changes sent by Claude ----
    A small public file lists ready-made changes. The page looks for a new one every half minute
    while it's open, and nothing goes on the drums until you press the button. */
-const APP = 12, PROJECT = 'TomIndi/opensurf', BRANCH = 'dtx700', RAW = `https://raw.githubusercontent.com/${PROJECT}/`, sent = { packs: [], id: '', app: 0, on: '', misses: 0, says: '', at: '', from: window.dtxLive || `${RAW}${BRANCH}/`, asked: 0 };
+const APP = 13, PROJECT = 'TomIndi/opensurf', BRANCH = 'dtx700', RAW = `https://raw.githubusercontent.com/${PROJECT}/`, sent = { packs: [], id: '', app: 0, on: '', misses: 0, says: '', at: '', from: window.dtxLive || `${RAW}${BRANCH}/`, asked: 0 };
 async function lookForChanges() {
   sent.asked = Date.now(); let at = '';
   try { const r = await fetch(`https://api.github.com/repos/${PROJECT}/commits/${BRANCH}?${Date.now()}`, { headers: { Accept: 'application/vnd.github.sha' }, cache: 'no-store' }); at = r.ok ? (await r.text()).trim() : ''; if (!/^[0-9a-f]{40}$/.test(at)) at = ''; } catch (e) { /* fall back to the branch, which can be five minutes behind */ }
@@ -1767,7 +1776,7 @@ const show = (p, raw) => p.key === 'tune' ? `${raw >= p.zero ? '+' : '−'}${Mat
 function renderEditPanel() {
   const pad = Z[ed.zone].pad, L = mod.layers(ed.zone), l = layerNow(), b = l && ed.sounds.get(l.note), n = L.length;
   const chips = ZONE_ORDER.filter(i => Z[i].pad === pad && !Z[i].computerOnly).map(i => { const c = mod.layers(i).length; return `<button type="button" data-ez="${i}" aria-pressed="${i === ed.zone}">${Z[i].label}${c > 1 ? `<b>${c}</b>` : ''}</button>`; }).join('');
-  let h = `<h2>${PAD[pad][1]}</h2><div class="chips">${chips}</div>`;
+  let h = `<div class="padhead"><h2>${PAD[pad][1]}</h2><div class="row"><button class="btn quiet" type="button" data-ed="quieter" ${ed.job ? 'disabled' : ''}>Quieter</button><button class="btn quiet" type="button" data-ed="louder" ${ed.job ? 'disabled' : ''}>Louder</button></div></div><div class="chips">${chips}</div>`;
   if (!l) h += '<p>This part of the pad is switched off in this kit.</p>';
   else if (!b) h += '<p>The module didn’t share this sound.</p>';
   else {
@@ -1820,9 +1829,12 @@ async function goKit(n) {
   await job('Changing kit.', async () => { const was = mod.name; await mod.selectKit((n + 59) % 60 + 1); await openKit(); return was === mod.name && real() && ed.names && ed.names[mod.kitNo - 1] !== mod.name ? 'The module may have ignored that. In MENU, Utility, MIDI, set Rcv10ch, RcvPC and RcvPC10ch to on.' : ''; });
 }
 async function job(text, fn) { if (ed.job) return; ed.job = text; tell(text); renderEdit(); let out = ''; try { out = await fn() || ''; } catch (e) { out = e.message; } ed.job = ''; tell(out); if (mod) renderEdit(); }
+async function padVolume(by) {
+  const pad = Z[ed.zone].pad, name = PAD[pad][1]; await job(`Turning the ${name.toLowerCase()} ${by < 1 ? 'down' : 'up'}.`, async () => { const r = await mod.padVolume(pad, by); for (const n of r.notes || []) await soundAgain(n); return r.limit ? `Part of the ${name.toLowerCase()} is already at full volume. Turn the other pads down instead.` : r.ok ? '' : 'The module didn\u2019t take all of that.'; }); hitNow();
+}
 const kitFile = () => `${mod.kitNo ? String(mod.kitNo).padStart(2, '0') + ' ' : ''}${mod.name.replace(/[^\w &'-]/g, '').trim() || 'Kit'}.syx`;
 const EDIT = {
-  pretend: () => pretend(),
+  pretend: () => pretend(), quieter: () => padVolume(.88), louder: () => padVolume(1 / .88),
   prev: () => goKit((mod.kitNo || 2) - 1), next: () => goKit((mod.kitNo || 0) + 1),
   back: () => job('Putting it back.', async () => { sent.on = sent.says = ''; const ok = await mod.putBack(); await openKit(); return ok ? 'Back to how it was.' : 'Some of it wouldn’t go back. Turn the module’s dial to another kit and back again.'; }),
   save: () => job('Reading the kit.', async () => { const b = await mod.saveKit((i, n) => i % 9 || tell(`Reading the kit, ${Math.round(i / n * 100)}%.`)); return hosted ? 'It read fine. Saving kits works from your saved copy.' : await saveFile(kitFile(), new Blob([b])); }),
