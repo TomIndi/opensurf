@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DTX700 kit builder</title>
+<style>body{font:17px/1.5 system-ui,sans-serif;margin:12vh auto;max-width:32em;padding:0 20px}button{font:inherit;padding:10px 18px;border-radius:8px}</style>
+<p id="says">Getting the latest version.</p>
+<button id="again" hidden onclick="location.reload()">Try again</button>
+<script>
+/* Loads the newest DTX700 kit builder from this project's "dtx700" branch, so a refresh is all an update takes.
+   To take the page down, delete this file and that branch. */
+(async () => {
+  const from = 'https://raw.githubusercontent.com/TomIndi/opensurf/dtx700/';
+  try {
+    const r = await fetch(from + 'app.html?' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error(r.status);
+    const page = await r.text(); if (!/DTX700 kit builder/.test(page)) throw new Error('page');
+    window.dtxLive = from; document.open(); document.write(page); document.close();
+  } catch (e) {
+    document.getElementById('says').textContent = 'That didn\u2019t load. Check this computer is online, then try again.'; document.getElementById('again').hidden = false;
+  }
+})();
+</script>
+</html>
