@@ -145,8 +145,8 @@ border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' w
   <div class="page">
     <h2>Copy a kit from your drum software</h2>
     <p>Your software plays every drum once at each strength, and this page cuts that recording into sounds the DTX700 can play by itself. Check your software’s licence before you do it. This is for your own drums, not for passing on.</p>
-    <p class="msg" id="copysay" role="status"></p>
     <ol class="steps" id="copywork"></ol>
+    <div class="note" id="copynote" hidden><progress id="copybar" max="1" value="0" hidden aria-label="Progress"></progress><p class="msg" id="copysay" role="status"></p></div>
   </div>
 </section>
 
@@ -236,7 +236,7 @@ border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' w
 @media(max-width:900px){.duo{grid-template-columns:minmax(0,1fr)}.duo.flip aside{order:-1}}
 .steps{list-style:none;padding:0;margin:0;counter-reset:s;display:grid}.steps>li{counter-increment:s;margin:0;max-width:none;display:grid;grid-template-columns:64px minmax(0,1fr);padding:22px 0;border-top:2px solid var(--line)}
 .steps>li::before{content:counter(s);font-weight:850;font-stretch:120%;font-size:40px;line-height:1;color:var(--link)}.steps>li>div{display:grid;gap:12px;justify-items:start}
-.steps details{width:100%}
+.steps details{width:100%}.steps>li.did::before{content:"✓"}.note{display:grid;gap:8px;width:min(100%,46em)}.note progress{width:100%;height:18px;accent-color:var(--link)}.note.good .msg{background:light-dark(#dff3e3,#1c3a26);font-weight:700}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th{text-align:left;font-size:14px;color:var(--soft)}th,td{padding:7px 10px 7px 0;border-bottom:1px solid var(--line)}tr.first td{border-top:2px solid var(--line)}
 .status{padding:14px 16px;border-radius:8px;background:var(--tint);width:100%;display:grid;gap:10px;justify-items:start}
 @media(max-width:600px){table{font-size:14px}.steps>li{grid-template-columns:40px minmax(0,1fr)}.steps>li::before{font-size:28px}}
@@ -1704,7 +1704,7 @@ addEventListener('resize', () => { if ($('#codes').open) drawCodes(); });
 /* ---- changes sent by Claude ----
    A small public file lists ready-made changes. The page looks for a new one every half minute
    while it's open, and nothing goes on the drums until you press the button. */
-const APP = 16, PROJECT = 'TomIndi/opensurf', BRANCH = 'dtx700', RAW = `https://raw.githubusercontent.com/${PROJECT}/`, sent = { packs: [], id: '', app: 0, on: '', misses: 0, says: '', at: '', from: window.dtxLive || `${RAW}${BRANCH}/`, asked: 0 };
+const APP = 17, PROJECT = 'TomIndi/opensurf', BRANCH = 'dtx700', RAW = `https://raw.githubusercontent.com/${PROJECT}/`, sent = { packs: [], id: '', app: 0, on: '', misses: 0, says: '', at: '', from: window.dtxLive || `${RAW}${BRANCH}/`, asked: 0 };
 async function lookForChanges() {
   sent.asked = Date.now(); let at = '';
   try { const r = await fetch(`https://api.github.com/repos/${PROJECT}/commits/${BRANCH}?${Date.now()}`, { headers: { Accept: 'application/vnd.github.sha' }, cache: 'no-store' }); at = r.ok ? (await r.text()).trim() : ''; if (!/^[0-9a-f]{40}$/.test(at)) at = ''; } catch (e) { /* fall back to the branch, which can be five minutes behind */ }
@@ -2203,12 +2203,12 @@ async function topOrder(dir) { const list = []; for await (const [name, h] of di
 const copy = { say: '', cuts: null, built: null, wav: null, file: '', fit: null, stick: null, busy: false, stereo: false, name: 'Organic Hip', saved: null };
 try { copy.saved = JSON.parse(localStorage.getItem('dtx700-copy')); if (copy.saved?.name) copy.name = copy.saved.name; } catch (e) { /* no storage */ }
 const prefixOf = name => (name.toUpperCase().replace(/[^A-Z]/g, '') || 'KIT').slice(0, 5);
-const copySay = t => { copy.say = t; renderCopy(); };
+const copySay = (t, bar = null, good = false) => { copy.say = t; copy.bar = bar; copy.good = good; renderCopy(); }, at = step => { copy.at = step; copy.say = ''; copy.bar = null; copy.good = false; };
 async function openRecording(f) {
-  if (copy.busy) return; copy.busy = true; copySay('Opening it. A long file takes a few seconds.'); await pause(30);
+  if (copy.busy) return; at('open'); copy.wrote = false; copy.busy = true; copySay('Opening it. A long file takes a few seconds.'); await pause(30);
   try { const ch = await decodeAudio(await f.arrayBuffer()); copySay('Finding the hits.'); await pause(30); copy.fit = lineUp(ch); copy.wav = ch.slice(0, 2); copy.file = f.name; recut(); copy.say = ''; }
   catch (e) { copy.built = null; copy.say = e.message && !/decode/i.test(e.message) ? e.message : 'That file couldn\u2019t be opened. Export it as a WAV.'; }
-  copy.busy = false; renderCopy();
+  copy.bar = null; copy.busy = false; if (copy.built && !copy.say) { copy.good = true; copy.say = 'Opened. Play a few of the sounds below.'; } renderCopy();
 }
 function recut() { copy.cuts = cutUp(copy.wav, copy.fit, copy.stereo); copy.built = buildCopy(copy.cuts, prefixOf(copy.name)); }
 function hearCut(k) { const w = copy.built?.waves[k]; if (!w) return; const e = audio(), n = ctx.createBufferSource(), b = ctx.createBuffer(w.c.ch.length, w.c.ch[0].length, RATE), g = ctx.createGain(); w.c.ch.forEach((c, i) => b.copyToChannel(c, i)); n.buffer = b; g.gain.value = Math.min(2, w.gain) * .8; n.connect(g); g.connect(e.bus); n.start(); }
@@ -2216,20 +2216,20 @@ const copyFiles = () => copy.built.waves.map(w => ({ name: w.name + '.WAV', data
 const copyBytes = () => copy.built.waves.reduce((t, w) => t + w.c.ch[0].length * 2 * w.c.ch.length, 0);
 
 async function copyToStick() {
-  let dir; try { dir = await showDirectoryPicker({ id: 'dtx700', mode: 'readwrite' }); } catch (e) { return copySay(e.name === 'AbortError' ? 'Nothing was written.' : `The browser wouldn\u2019t open that (${e.name}).`); }
+  at('stick'); let dir; try { dir = await showDirectoryPicker({ id: 'dtx700', mode: 'readwrite' }); } catch (e) { return copySay(e.name === 'AbortError' ? 'Nothing was written.' : `The browser wouldn\u2019t open that (${e.name}).`); }
   const mine = new RegExp(`^${prefixOf(copy.name)}\\d\\d$`), others = (await topOrder(dir)).filter(n => !mine.test(n)); copy.stick = { dir, others };
   if (others.length) return copySay(''); return copyWrite(false);
 }
 async function copyWrite(aside) {
   const { dir } = copy.stick; copy.stick = null; copy.busy = true;
   try {
-    if (aside) await setAside(dir, n => !new RegExp(`^${prefixOf(copy.name)}\\d\\d\\.WAV$`, 'i').test(n), (k, n) => copySay(`Moving your other sounds, ${k} of ${n}.`));
+    if (aside) await setAside(dir, n => !new RegExp(`^${prefixOf(copy.name)}\\d\\d\\.WAV$`, 'i').test(n), (k, n) => copySay(`Moving your other sounds, ${k} of ${n}. Keep the stick in.`, [k, n]));
     else for await (const name of dir.keys()) if (new RegExp(`^${prefixOf(copy.name)}\\d\\d\\.WAV$`, 'i').test(name)) await dir.removeEntry(name);
-    const files = copyFiles(); let k = 0; for (const f of files) { copySay(`Writing ${++k} of ${files.length}.`); await putFile(dir, f.name, f.data); }
+    const files = copyFiles(); let k = 0; for (const f of files) { copySay(`Writing ${++k} of ${files.length}. Keep the stick in.`, [k, files.length]); await putFile(dir, f.name, f.data); }
     const order = await topOrder(dir), names = files.map(f => f.name.slice(0, -4)); if (!names.every(n => order.includes(n))) throw new Error('some files didn\u2019t arrive');
     copy.saved = { name: copy.name, files: names, rows: copy.built.rows, shares: copy.built.shares, order }; try { localStorage.setItem('dtx700-copy', JSON.stringify(copy.saved)); } catch (e) { /* only needed after a refresh */ }
-    copy.say = `All ${files.length} are on the stick. Eject it in Windows, then put it in the module.`;
-  } catch (e) { copy.say = `That didn\u2019t finish: ${e.message}. Nothing\u2019s lost. Try again.`; }
+    copy.say = `Finished. All ${files.length} are on the stick. Eject it in Windows, then put it in the module.`; copy.good = copy.wrote = true; copy.bar = null;
+  } catch (e) { copy.bar = null; copy.say = `That didn\u2019t finish: ${e.message}. Nothing\u2019s lost. Try again.`; }
   copy.busy = false; renderCopy();
 }
 async function putFile(to, name, data) { const h = await to.getFileHandle(name, { create: true }), w = await h.createWritable(); await w.write(data); await w.close(); if ((await h.getFile()).size !== (data.size ?? data.byteLength)) throw new Error(`${name} didn\u2019t copy properly`); }
@@ -2241,9 +2241,9 @@ async function setAside(dir, which, tick) {
   return list.length;
 }
 async function copyOn() {
-  const c = copy.saved, n = Math.round(+$('#copyfirst')?.value) || 0; if (!c || !real()) return; if (n < 1 || n + c.order.length - 1 > 500) return copySay(`Type the number the module shows in front of ${c.order[0]}.`);
+  const c = copy.saved, n = Math.round(+$('#copyfirst')?.value) || 0; if (!c || !real()) return; at('on'); if (n < 1 || n + c.order.length - 1 > 500) return copySay(`Type the number the module shows in front of ${c.order[0]}.`);
   const numbers = c.files.map(f => n + c.order.indexOf(f)); copy.first = n; clearTimeout(scratch.tidy); await tidyScratch();
-  await job('Putting the kit on.', async () => { const ok = await mod.putKit(c.rows, numbers, c.shares, (d, t) => copySay(`Putting the kit on, ${d} of ${t}.`)); if (ok) await mod.rename(c.name.slice(0, 12)); await openKit(); copy.say = ok ? 'It\u2019s on. Play it, then press STORE on the module to keep it.' : 'The module didn\u2019t take all of it. Turn its dial to another kit and back, then try again.'; return copy.say; }); renderCopy();
+  await job('Putting the kit on.', async () => { const ok = await mod.putKit(c.rows, numbers, c.shares, (d, t) => copySay(`Putting the kit on, ${d} of ${t}.`, [d, t])); if (ok) await mod.rename(c.name.slice(0, 12)); await openKit(); copy.bar = null; copy.good = copy.isOn = !!ok; copy.say = ok ? 'It\u2019s on. Play it, then press STORE on the module to keep it.' : 'The module didn\u2019t take all of it. Turn its dial to another kit and back, then try again.'; return copy.say; }); renderCopy();
 }
 
 function renderCopy() {
@@ -2251,17 +2251,20 @@ function renderCopy() {
   const name = z => `${PAD[Z[z].pad][1].toLowerCase()}${/^(Kick|Pad11Hd|Tom\dHd|Crash2Eg)$/.test(z) ? '' : ` ${Z[z].label.toLowerCase()}`}`, cap = t => t[0].toUpperCase() + t.slice(1);
   const parts = b ? PARTS.map(([z]) => { const list = b.rows.filter(r => r.zone === z), m = b.made.find(x => x[0] === z); return list.length ? `<tr><td>${cap(name(z))}</td><td>${m ? `<span class="soft">${cap(name(m[1]))}, tuned ${m[2] < 0 ? 'lower' : 'higher'}</span>` : list.map((r, k) => `<button class="ic c${tone(k, list.length)}" type="button" data-piece="${r.wave}" aria-label="Play ${name(z)}, strength ${r.lo} to ${r.hi}">${ICON.play}</button>`).join('')}</td></tr>` : ''; }).join('') : '';
   const last = s && s.order.at(-1), first = copy.first || 0;
-  const h = `<li><div><h3>Save the MIDI file</h3><p>It plays every part of a kit at several strengths, one at a time, for about ${Math.round(copyTimes().length / 60)} minutes.</p><button class="btn" type="button" data-copyact="midi">Save the MIDI file</button></div></li>
+  const did = x => x ? ' class="did"' : '';
+  const h = `<li${did(copy.midi)}><div><h3>Save the MIDI file</h3><p>It plays every part of a kit at several strengths, one at a time, for about ${Math.round(copyTimes().length / 60)} minutes.</p><button class="btn" type="button" data-copyact="midi">Save the MIDI file</button><div data-note="midi"></div></div></li>
   <li><div><h3>Record it in Superior Drummer</h3><ol class="bare" type="a"><li>Open Superior Drummer 3 by itself, load your kit, and stay on the <b>Drums</b> tab. The Tracker tab only takes audio.</li><li>At the bottom left, open the <b>Track</b> menu, choose <b>Import MIDI file</b> and pick this file from your downloads. Say no to converting it, and leave any drum preset off.</li><li>Press play for a few seconds. You should hear two kicks, then four more getting harder, then the snare.</li><li>In the same Track menu choose <b>Export Song as Audio File(s)</b>, then <b>Advanced</b>, then <b>Bounce Output Channels</b>. If it makes more than one file, you want Out_1+2.</li></ol></div></li>
-  <li><div><h3>Open the recording here</h3><p>It stays on this computer. Nothing is uploaded.</p><div class="row"><label class="btn">Open the recording<input class="sr" type="file" id="copyfile" accept="audio/*,.wav,.wave,.aif,.aiff,.flac" ${dis}></label><label class="row">Kit name <input type="text" id="copyname" maxlength="12" style="width:9em" value="${esc(copy.name)}"></label></div>
+  <li${did(b)}><div><h3>Open the recording here</h3><p>It stays on this computer. Nothing is uploaded.</p><div class="row"><label class="btn">Open the recording<input class="sr" type="file" id="copyfile" accept="audio/*,.wav,.wave,.aif,.aiff,.flac" ${dis}></label><label class="row">Kit name <input type="text" id="copyname" maxlength="12" style="width:9em" value="${esc(copy.name)}"></label></div><div data-note="open"></div>
     ${b ? `<p><b>Found ${b.waves.length} sounds</b>, ${(copyBytes() / 1048576).toFixed(1)} MB. The module holds 64 MB in all. Play a few to check they\u2019re right.</p><div class="scrollx"><table class="cuts"><tbody>${parts}</tbody></table></div>${b.missing.length ? `<p class="soft">This kit has nothing for ${b.missing.map(name).join(', ')}, so the nearest sound fills in.</p>` : ''}<label class="tick"><input type="checkbox" id="copystereo"${copy.stereo ? ' checked' : ''}> Keep it in stereo, at twice the memory</label>` : ''}</div></li>
-  <li><div><h3>Put it on the stick</h3>${b ? (window.showDirectoryPicker ? `<p>Plug your USB stick into this computer. Pick the stick itself, not a folder on it.</p><button class="btn" type="button" data-copyact="stick" ${dis}>Write the sounds onto the stick</button>` : `<p>This needs Chrome or Edge on a computer.</p>`) : '<p class="soft">Once the recording is open.</p>'}
-    ${copy.stick ? `<div class="msg"><p><b>There ${copy.stick.others.length === 1 ? 'is' : 'are'} ${plural(copy.stick.others.length, 'other sound')} at the top of this stick.</b> ImportAll would bring ${copy.stick.others.length === 1 ? 'it' : 'them'} in too and fill up the module.</p><div class="row"><button class="btn" type="button" data-copyact="aside">Move them into a folder on the stick</button><button class="btn quiet" type="button" data-copyact="leave">Leave them there</button></div></div>` : ''}</div></li>
+  <li${did(copy.wrote)}><div><h3>Put it on the stick</h3>${b ? (window.showDirectoryPicker ? `<p>Plug your USB stick into this computer. Pick the stick itself, not a folder on it.</p><button class="btn ${copy.wrote ? 'quiet' : ''}" type="button" data-copyact="stick" ${dis}>${copy.wrote ? 'Write them again' : 'Write the sounds onto the stick'}</button>` : `<p>This needs Chrome or Edge on a computer.</p>`) : '<p class="soft">Once the recording is open.</p>'}
+    ${copy.stick ? `<div class="msg"><p><b>There ${copy.stick.others.length === 1 ? 'is' : 'are'} ${plural(copy.stick.others.length, 'other sound')} at the top of this stick.</b> ImportAll would bring ${copy.stick.others.length === 1 ? 'it' : 'them'} in too and fill up the module.</p><div class="row"><button class="btn" type="button" data-copyact="aside">Move them into a folder on the stick</button><button class="btn quiet" type="button" data-copyact="leave">Leave them there</button></div></div>` : ''}<div data-note="stick"></div></div></li>
   <li><div><h3>Import it on the module</h3><p>Put the stick in the module. MENU, Wave, Job, <b>ImportAll</b>, F3, confirm, and wait for it to finish.</p></div></li>
-  <li><div><h3>Put it on a kit</h3>${s ? `${real() ? `<p>Turn the module to a kit you don\u2019t mind replacing. It\u2019s on <b>${esc(mod.name)}</b> now.</p>` : usbBlock('Plug the cable in and connect the module.') || ''}<p>On the module open MENU, Kit, Voice. Set VoiceCategory to Wave and turn VoiceNumber until you see <b>${esc(s.order[0])}</b>. Type the number in front of it.</p><div class="finder"><input type="number" id="copyfirst" min="1" max="500" value="${first || ''}" aria-label="Number of ${esc(s.order[0])}"><button class="btn quiet" type="button" data-copyact="hear" ${real() ? '' : 'disabled'}>Hear it</button></div>${first ? `<p>Check one more: number <b>${first + s.order.length - 1}</b> should be <b>${esc(last)}</b>. If it isn\u2019t, stop here and tell Claude.</p>` : ''}<button class="btn" type="button" data-copyact="on" ${real() && first && !ed.job ? '' : 'disabled'}>Put the kit on</button>` : '<p class="soft">Once it\u2019s on the stick.</p>'}</div></li>`;
-  if (box.innerHTML !== h) keepFocus(() => { box.innerHTML = h; }); $('#copysay').textContent = copy.say;
+  <li${did(copy.isOn)}><div><h3>Put it on a kit</h3>${s ? `${real() ? `<p>Turn the module to a kit you don\u2019t mind replacing. It\u2019s on <b>${esc(mod.name)}</b> now.</p>` : usbBlock('Plug the cable in and connect the module.') || ''}<p>On the module open MENU, Kit, Voice. Set VoiceCategory to Wave and turn VoiceNumber until you see <b>${esc(s.order[0])}</b>. Type the number in front of it.</p><div class="finder"><input type="number" id="copyfirst" min="1" max="500" value="${first || ''}" aria-label="Number of ${esc(s.order[0])}"><button class="btn quiet" type="button" data-copyact="hear" ${real() ? '' : 'disabled'}>Hear it</button></div>${first ? `<p>Check one more: number <b>${first + s.order.length - 1}</b> should be <b>${esc(last)}</b>. If it isn\u2019t, stop here and tell Claude.</p>` : ''}<button class="btn" type="button" data-copyact="on" ${real() && first && !ed.job ? '' : 'disabled'}>Put the kit on</button>` : '<p class="soft">Once it\u2019s on the stick.</p>'}<div data-note="on"></div></div></li>`;
+  const note = $('#copynote'); if (copy.html !== h) { $('#v-copy .page').append(note); keepFocus(() => { box.innerHTML = h; }); copy.html = h; }
+  const spot = $(`[data-note="${copy.at || 'open'}"]`, box); if (note.parentElement !== spot) spot.append(note); note.hidden = !copy.say; note.classList.toggle('good', !!copy.good); $('#copysay').textContent = copy.say;
+  const bar = $('#copybar'); bar.hidden = !copy.bar; if (copy.bar) bar.value = copy.bar[0] / copy.bar[1];
 }
-const COPYACT = { midi: async () => copySay(await saveFile('DTX700 kit copy.mid', new Blob([copyMidi()], { type: 'audio/midi' }))), stick: copyToStick, aside: () => copyWrite(true), leave: () => copyWrite(false), on: copyOn, hear: () => { const n = Math.round(+$('#copyfirst').value) || 0; copy.first = n; if (n >= 1 && n <= 500) hearWave(n); } };
+const COPYACT = { midi: async () => { at('midi'); const t = await saveFile('DTX700 kit copy.mid', new Blob([copyMidi()], { type: 'audio/midi' })); copy.midi = /^Saved/.test(t); copySay(t, null, copy.midi); }, stick: copyToStick, aside: () => copyWrite(true), leave: () => copyWrite(false), on: copyOn, hear: () => { const n = Math.round(+$('#copyfirst').value) || 0; copy.first = n; if (n >= 1 && n <= 500) hearWave(n); } };
 document.addEventListener('click', e => { const t = e.target.closest('[data-copyact],[data-piece]'); if (!t) return; if (t.dataset.piece) hearCut(+t.dataset.piece); else COPYACT[t.dataset.copyact](); });
 document.addEventListener('change', e => { const t = e.target; if (t.id === 'copyfile') { const f = t.files[0]; t.value = ''; if (f) openRecording(f); } else if (t.id === 'copyname') { copy.name = t.value.replace(/[^\x20-\x7e]/g, '').trim() || 'My copy'; if (copy.wav) recut(); renderCopy(); } else if (t.id === 'copystereo') { copy.stereo = t.checked; if (copy.wav) recut(); renderCopy(); } else if (t.id === 'copyfirst') { copy.first = Math.round(+t.value) || 0; renderCopy(); } });
 
