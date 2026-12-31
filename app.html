@@ -1044,7 +1044,7 @@ Object.assign(Module.prototype, {
       for (let l = 0; l < 4; l++) {
         const at = this.slot(Z[id].index, l), r = mine[l]; if (!r) { map[at + 3] = 0; continue; }
         const note = l ? spare.shift() : base, w = numbers[r.wave] - 1; map.splice(at, 8, 0, 0, from[2], note, from[4], r.lo <= 1 ? 0 : r.lo, r.hi, 0);
-        const ok = like && await this.edit(this.voice(note), b => { like.forEach((x, i) => { b[i] = x; }); b.splice(0, 4, WAVE_BANK, w >> 7, w & 127, r.level); b[8] = 18; b[9] = 96; for (let i = 12; i <= 16; i++) b[i] = 64; b[19] = r.cut; });
+        const ok = like && await this.edit(this.voice(note), b => { like.forEach((x, i) => { b[i] = x; }); b.splice(0, 4, WAVE_BANK, w >> 7, w & 127, r.level); b[8] = 18; b[9] = 96; for (let i = 12; i <= 16; i++) b[i] = 64; b[19] = r.cut; if (r.fx) b.splice(5, 3, ...r.fx); });
         if (!ok) bad++; tick?.(++done, rows.length + 1);
       }
     }
@@ -1618,7 +1618,7 @@ addEventListener('resize', () => { if ($('#codes').open) drawCodes(); });
 /* ---- changes sent by Claude ----
    A small public file lists ready-made changes. The page looks for a new one every half minute
    while it's open, and nothing goes on the drums until you press the button. */
-const APP = 13, PROJECT = 'TomIndi/opensurf', BRANCH = 'dtx700', RAW = `https://raw.githubusercontent.com/${PROJECT}/`, sent = { packs: [], id: '', app: 0, on: '', misses: 0, says: '', at: '', from: window.dtxLive || `${RAW}${BRANCH}/`, asked: 0 };
+const APP = 14, PROJECT = 'TomIndi/opensurf', BRANCH = 'dtx700', RAW = `https://raw.githubusercontent.com/${PROJECT}/`, sent = { packs: [], id: '', app: 0, on: '', misses: 0, says: '', at: '', from: window.dtxLive || `${RAW}${BRANCH}/`, asked: 0 };
 async function lookForChanges() {
   sent.asked = Date.now(); let at = '';
   try { const r = await fetch(`https://api.github.com/repos/${PROJECT}/commits/${BRANCH}?${Date.now()}`, { headers: { Accept: 'application/vnd.github.sha' }, cache: 'no-store' }); at = r.ok ? (await r.text()).trim() : ''; if (!/^[0-9a-f]{40}$/.test(at)) at = ''; } catch (e) { /* fall back to the branch, which can be five minutes behind */ }
