@@ -1556,7 +1556,6 @@ document.addEventListener('click', async e => {
   else if ('refresh' in d) location.reload();
   else if (d.pack) putOn(+d.pack, 'typed' in d);
   else if (d.stick) toStick(+d.stick);
-  else if (d.order) readOrder(+d.order);
   else if (d.aside) writeStick(d.aside === '1');
   else if (d.each) saveEach(+d.each);
   else if (d.hear) hear2(d.hear);
@@ -1704,7 +1703,7 @@ addEventListener('resize', () => { if ($('#codes').open) drawCodes(); });
 /* ---- changes sent by Claude ----
    A small public file lists ready-made changes. The page looks for a new one every half minute
    while it's open, and nothing goes on the drums until you press the button. */
-const APP = 17, PROJECT = 'TomIndi/opensurf', BRANCH = 'dtx700', RAW = `https://raw.githubusercontent.com/${PROJECT}/`, sent = { packs: [], id: '', app: 0, on: '', misses: 0, says: '', at: '', from: window.dtxLive || `${RAW}${BRANCH}/`, asked: 0 };
+const APP = 18, PROJECT = 'TomIndi/opensurf', BRANCH = 'dtx700', RAW = `https://raw.githubusercontent.com/${PROJECT}/`, sent = { packs: [], id: '', app: 0, on: '', misses: 0, says: '', at: '', from: window.dtxLive || `${RAW}${BRANCH}/`, asked: 0 };
 async function lookForChanges() {
   sent.asked = Date.now(); let at = '';
   try { const r = await fetch(`https://api.github.com/repos/${PROJECT}/commits/${BRANCH}?${Date.now()}`, { headers: { Accept: 'application/vnd.github.sha' }, cache: 'no-store' }); at = r.ok ? (await r.text()).trim() : ''; if (!/^[0-9a-f]{40}$/.test(at)) at = ''; } catch (e) { /* fall back to the branch, which can be five minutes behind */ }
@@ -1733,7 +1732,7 @@ function wavePack(p, i) {
     <li>On the module, open MENU, Kit, Voice and hit the closed hat. Set VoiceCategory to Wave, turn the dial until you find these two names, and type the number in front of each.<div class="finder">${box('one', one, p.start)}${box('two', two, p.start && p.start + 1)}</div></li>
     <li><button class="btn ${c.numbers ? 'quiet' : ''}" type="button" data-pack="${i}" data-typed ${ed.job ? 'disabled' : ''}>Put them on this kit</button></li></ol>`;
   // Once it's known where a set landed on this module, there's nothing left to load or type
-  return `<div class="pack tall">${top}${c.numbers ? `<p>The ${esc(c.name.replace(/^\d+\. /, ''))} set is already on your module, so there\u2019s nothing to load. This goes on <b>${esc(mod.name)}</b>, the kit that\u2019s showing now.</p><div class="row"><button class="btn" type="button" data-pack="${i}" ${ed.job ? 'disabled' : ''}>Put them on this kit</button>${c.known && window.showDirectoryPicker ? `<button class="btn quiet" type="button" data-order="${i}">Sounds mixed up? Check them against the stick</button>` : ''}</div><details data-load${sent.load ? ' open' : ''}><summary>Load again, or try another set</summary>${steps}</details>` : steps}</div>`;
+  return `<div class="pack tall">${top}${c.numbers ? `<p>The ${esc(c.name.replace(/^\d+\. /, ''))} set is already on your module, so there\u2019s nothing to load. This goes on <b>${esc(mod.name)}</b>, the kit that\u2019s showing now.</p><div class="row"><button class="btn" type="button" data-pack="${i}" ${ed.job ? 'disabled' : ''}>Put them on this kit</button></div><details data-load${sent.load ? ' open' : ''}><summary>Load again, or try another set</summary>${steps}</details>` : steps}</div>`;
 }
 const spot = k => Math.round(+$(`[data-spot=${k}]`)?.value) || 0;
 // The module takes files in whatever order the stick holds them. That's in order, except the first can end up last.
@@ -2197,8 +2196,8 @@ function buildCopy(cuts, prefix) {
 
 /* ---- the stick ---- */
 const SOUND_FILE = /\.(wav|wave|aiff?)$/i;
-// ImportAll goes through the stick in the order the files sit on it. Reading that order here means nobody has to hunt for numbers.
-async function topOrder(dir) { const list = []; for await (const [name, h] of dir.entries()) if (h.kind === 'file' && SOUND_FILE.test(name) && !name.startsWith('.')) list.push(name.replace(SOUND_FILE, '').toUpperCase()); return list; }
+// The names at the top of the stick. The browser doesn't list them in the order the module takes them, so this only says what's there.
+async function topNames(dir) { const list = []; for await (const [name, h] of dir.entries()) if (h.kind === 'file' && SOUND_FILE.test(name) && !name.startsWith('.')) list.push(name.replace(SOUND_FILE, '').toUpperCase()); return list; }
 
 const copy = { say: '', cuts: null, built: null, wav: null, file: '', fit: null, stick: null, busy: false, stereo: false, name: 'Organic Hip', saved: null };
 try { copy.saved = JSON.parse(localStorage.getItem('dtx700-copy')); if (copy.saved?.name) copy.name = copy.saved.name; } catch (e) { /* no storage */ }
@@ -2217,7 +2216,7 @@ const copyBytes = () => copy.built.waves.reduce((t, w) => t + w.c.ch[0].length *
 
 async function copyToStick() {
   at('stick'); let dir; try { dir = await showDirectoryPicker({ id: 'dtx700', mode: 'readwrite' }); } catch (e) { return copySay(e.name === 'AbortError' ? 'Nothing was written.' : `The browser wouldn\u2019t open that (${e.name}).`); }
-  const mine = new RegExp(`^${prefixOf(copy.name)}\\d\\d$`), others = (await topOrder(dir)).filter(n => !mine.test(n)); copy.stick = { dir, others };
+  const mine = new RegExp(`^${prefixOf(copy.name)}\\d\\d$`), others = (await topNames(dir)).filter(n => !mine.test(n)); copy.stick = { dir, others };
   if (others.length) return copySay(''); return copyWrite(false);
 }
 async function copyWrite(aside) {
@@ -2226,8 +2225,8 @@ async function copyWrite(aside) {
     if (aside) await setAside(dir, n => !new RegExp(`^${prefixOf(copy.name)}\\d\\d\\.WAV$`, 'i').test(n), (k, n) => copySay(`Moving your other sounds, ${k} of ${n}. Keep the stick in.`, [k, n]));
     else for await (const name of dir.keys()) if (new RegExp(`^${prefixOf(copy.name)}\\d\\d\\.WAV$`, 'i').test(name)) await dir.removeEntry(name);
     const files = copyFiles(); let k = 0; for (const f of files) { copySay(`Writing ${++k} of ${files.length}. Keep the stick in.`, [k, files.length]); await putFile(dir, f.name, f.data); }
-    const order = await topOrder(dir), names = files.map(f => f.name.slice(0, -4)); if (!names.every(n => order.includes(n))) throw new Error('some files didn\u2019t arrive');
-    copy.saved = { name: copy.name, files: names, rows: copy.built.rows, shares: copy.built.shares, order }; try { localStorage.setItem('dtx700-copy', JSON.stringify(copy.saved)); } catch (e) { /* only needed after a refresh */ }
+    const there = await topNames(dir), names = files.map(f => f.name.slice(0, -4)); if (!names.every(n => there.includes(n))) throw new Error('some files didn\u2019t arrive');
+    copy.saved = { name: copy.name, files: names, rows: copy.built.rows, shares: copy.built.shares }; try { localStorage.setItem('dtx700-copy', JSON.stringify(copy.saved)); } catch (e) { /* only needed after a refresh */ }
     copy.say = `Finished. All ${files.length} are on the stick. Eject it in Windows, then put it in the module.`; copy.good = copy.wrote = true; copy.bar = null;
   } catch (e) { copy.bar = null; copy.say = `That didn\u2019t finish: ${e.message}. Nothing\u2019s lost. Try again.`; }
   copy.busy = false; renderCopy();
@@ -2241,8 +2240,8 @@ async function setAside(dir, which, tick) {
   return list.length;
 }
 async function copyOn() {
-  const c = copy.saved, n = Math.round(+$('#copyfirst')?.value) || 0; if (!c || !real()) return; at('on'); if (n < 1 || n + c.order.length - 1 > 500) return copySay(`Type the number the module shows in front of ${c.order[0]}.`);
-  const numbers = c.files.map(f => n + c.order.indexOf(f)); copy.first = n; clearTimeout(scratch.tidy); await tidyScratch();
+  const c = copy.saved, n = Math.round(+$('#copyfirst')?.value) || 0; if (!c || !real()) return; at('on'); if (n < 1 || n + c.files.length - 1 > 500) return copySay(`Type the number the module shows in front of ${c.files[0]}.`);
+  const numbers = c.files.map((f, k) => n + k);        // written one after another onto a clear stick, they go in one after another copy.first = n; clearTimeout(scratch.tidy); await tidyScratch();
   await job('Putting the kit on.', async () => { const ok = await mod.putKit(c.rows, numbers, c.shares, (d, t) => copySay(`Putting the kit on, ${d} of ${t}.`, [d, t])); if (ok) await mod.rename(c.name.slice(0, 12)); await openKit(); copy.bar = null; copy.good = copy.isOn = !!ok; copy.say = ok ? 'It\u2019s on. Play it, then press STORE on the module to keep it.' : 'The module didn\u2019t take all of it. Turn its dial to another kit and back, then try again.'; return copy.say; }); renderCopy();
 }
 
@@ -2250,7 +2249,7 @@ function renderCopy() {
   const box = $('#copywork'); if (!box || view !== 'copy') return; const b = copy.built, s = copy.saved, dis = copy.busy ? 'disabled' : '';
   const name = z => `${PAD[Z[z].pad][1].toLowerCase()}${/^(Kick|Pad11Hd|Tom\dHd|Crash2Eg)$/.test(z) ? '' : ` ${Z[z].label.toLowerCase()}`}`, cap = t => t[0].toUpperCase() + t.slice(1);
   const parts = b ? PARTS.map(([z]) => { const list = b.rows.filter(r => r.zone === z), m = b.made.find(x => x[0] === z); return list.length ? `<tr><td>${cap(name(z))}</td><td>${m ? `<span class="soft">${cap(name(m[1]))}, tuned ${m[2] < 0 ? 'lower' : 'higher'}</span>` : list.map((r, k) => `<button class="ic c${tone(k, list.length)}" type="button" data-piece="${r.wave}" aria-label="Play ${name(z)}, strength ${r.lo} to ${r.hi}">${ICON.play}</button>`).join('')}</td></tr>` : ''; }).join('') : '';
-  const last = s && s.order.at(-1), first = copy.first || 0;
+  const first = copy.first || 0, half = s ? s.files.length >> 1 : 0;
   const did = x => x ? ' class="did"' : '';
   const h = `<li${did(copy.midi)}><div><h3>Save the MIDI file</h3><p>It plays every part of a kit at several strengths, one at a time, for about ${Math.round(copyTimes().length / 60)} minutes.</p><button class="btn" type="button" data-copyact="midi">Save the MIDI file</button><div data-note="midi"></div></div></li>
   <li><div><h3>Record it in Superior Drummer</h3><ol class="bare" type="a"><li>Open Superior Drummer 3 by itself, load your kit, and stay on the <b>Drums</b> tab. The Tracker tab only takes audio.</li><li>At the bottom left, open the <b>Track</b> menu, choose <b>Import MIDI file</b> and pick this file from your downloads. Say no to converting it, and leave any drum preset off.</li><li>Press play for a few seconds. You should hear two kicks, then four more getting harder, then the snare.</li><li>In the same Track menu choose <b>Export Song as Audio File(s)</b>, then <b>Advanced</b>, then <b>Bounce Output Channels</b>. If it makes more than one file, you want Out_1+2.</li></ol></div></li>
@@ -2258,8 +2257,8 @@ function renderCopy() {
     ${b ? `<p><b>Found ${b.waves.length} sounds</b>, ${(copyBytes() / 1048576).toFixed(1)} MB. The module holds 64 MB in all. Play a few to check they\u2019re right.</p><div class="scrollx"><table class="cuts"><tbody>${parts}</tbody></table></div>${b.missing.length ? `<p class="soft">This kit has nothing for ${b.missing.map(name).join(', ')}, so the nearest sound fills in.</p>` : ''}<label class="tick"><input type="checkbox" id="copystereo"${copy.stereo ? ' checked' : ''}> Keep it in stereo, at twice the memory</label>` : ''}</div></li>
   <li${did(copy.wrote)}><div><h3>Put it on the stick</h3>${b ? (window.showDirectoryPicker ? `<p>Plug your USB stick into this computer. Pick the stick itself, not a folder on it.</p><button class="btn ${copy.wrote ? 'quiet' : ''}" type="button" data-copyact="stick" ${dis}>${copy.wrote ? 'Write them again' : 'Write the sounds onto the stick'}</button>` : `<p>This needs Chrome or Edge on a computer.</p>`) : '<p class="soft">Once the recording is open.</p>'}
     ${copy.stick ? `<div class="msg"><p><b>There ${copy.stick.others.length === 1 ? 'is' : 'are'} ${plural(copy.stick.others.length, 'other sound')} at the top of this stick.</b> ImportAll would bring ${copy.stick.others.length === 1 ? 'it' : 'them'} in too and fill up the module.</p><div class="row"><button class="btn" type="button" data-copyact="aside">Move them into a folder on the stick</button><button class="btn quiet" type="button" data-copyact="leave">Leave them there</button></div></div>` : ''}<div data-note="stick"></div></div></li>
-  <li><div><h3>Import it on the module</h3><p>Put the stick in the module. MENU, Wave, Job, <b>ImportAll</b>, F3, confirm, and wait for it to finish.</p></div></li>
-  <li${did(copy.isOn)}><div><h3>Put it on a kit</h3>${s ? `${real() ? `<p>Turn the module to a kit you don\u2019t mind replacing. It\u2019s on <b>${esc(mod.name)}</b> now.</p>` : usbBlock('Plug the cable in and connect the module.') || ''}<p>On the module open MENU, Kit, Voice. Set VoiceCategory to Wave and turn VoiceNumber until you see <b>${esc(s.order[0])}</b>. Type the number in front of it.</p><div class="finder"><input type="number" id="copyfirst" min="1" max="500" value="${first || ''}" aria-label="Number of ${esc(s.order[0])}"><button class="btn quiet" type="button" data-copyact="hear" ${real() ? '' : 'disabled'}>Hear it</button></div>${first ? `<p>Check one more: number <b>${first + s.order.length - 1}</b> should be <b>${esc(last)}</b>. If it isn\u2019t, stop here and tell Claude.</p>` : ''}<button class="btn" type="button" data-copyact="on" ${real() && first && !ed.job ? '' : 'disabled'}>Put the kit on</button>` : '<p class="soft">Once it\u2019s on the stick.</p>'}<div data-note="on"></div></div></li>`;
+  <li><div><h3>Import it on the module</h3><p>Put the stick in the module. MENU, Wave, Job, <b>ImportAll</b>, F3, confirm, and wait for it to finish.</p><p class="soft">If it says the wave memory is full, <b>DeleteAll</b> on the same screen clears every imported sound for good. Yamaha\u2019s own sounds stay. Then run ImportAll again.</p></div></li>
+  <li${did(copy.isOn)}><div><h3>Put it on a kit</h3>${s ? `${real() ? `<p>Turn the module to a kit you don\u2019t mind replacing. It\u2019s on <b>${esc(mod.name)}</b> now.</p>` : usbBlock('Plug the cable in and connect the module.') || ''}<p>On the module open MENU, Kit, Voice. Set VoiceCategory to Wave and turn VoiceNumber until you see <b>${esc(s.files[0])}</b>. Type the number in front of it. If the module was empty before, that\u2019s 1.</p><div class="finder"><input type="number" id="copyfirst" min="1" max="500" value="${first || ''}" aria-label="Number of ${esc(s.files[0])}"><button class="btn quiet" type="button" data-copyact="hear" ${real() ? '' : 'disabled'}>Hear it</button></div>${first ? `<p>Check two more: number <b>${first + half}</b> should be <b>${esc(s.files[half])}</b>, and number <b>${first + s.files.length - 1}</b> should be <b>${esc(s.files.at(-1))}</b>. If either isn\u2019t, stop here and tell Claude.</p>` : ''}<button class="btn" type="button" data-copyact="on" ${real() && first && !ed.job ? '' : 'disabled'}>Put the kit on</button>` : '<p class="soft">Once it\u2019s on the stick.</p>'}<div data-note="on"></div></div></li>`;
   const note = $('#copynote'); if (copy.html !== h) { $('#v-copy .page').append(note); keepFocus(() => { box.innerHTML = h; }); copy.html = h; }
   const spot = $(`[data-note="${copy.at || 'open'}"]`, box); if (note.parentElement !== spot) spot.append(note); note.hidden = !copy.say; note.classList.toggle('good', !!copy.good); $('#copysay').textContent = copy.say;
   const bar = $('#copybar'); bar.hidden = !copy.bar; if (copy.bar) bar.value = copy.bar[0] / copy.bar[1];
@@ -2268,21 +2267,10 @@ const COPYACT = { midi: async () => { at('midi'); const t = await saveFile('DTX7
 document.addEventListener('click', e => { const t = e.target.closest('[data-copyact],[data-piece]'); if (!t) return; if (t.dataset.piece) hearCut(+t.dataset.piece); else COPYACT[t.dataset.copyact](); });
 document.addEventListener('change', e => { const t = e.target; if (t.id === 'copyfile') { const f = t.files[0]; t.value = ''; if (f) openRecording(f); } else if (t.id === 'copyname') { copy.name = t.value.replace(/[^\x20-\x7e]/g, '').trim() || 'My copy'; if (copy.wav) recut(); renderCopy(); } else if (t.id === 'copystereo') { copy.stereo = t.checked; if (copy.wav) recut(); renderCopy(); } else if (t.id === 'copyfirst') { copy.first = Math.round(+t.value) || 0; renderCopy(); } });
 
-/* ---- when a set landed in an unexpected order: read it off the stick ---- */
-async function readOrder(i) {
-  const c = picked(sent.packs[i]); let dir; try { dir = await showDirectoryPicker({ id: 'dtx700', mode: 'read' }); } catch (e) { return saying(e.name === 'AbortError' ? 'Nothing was read.' : `The browser wouldn\u2019t open that (${e.name}).`); }
-  try {
-    const order = await topOrder(dir), at = c.files.map(f => order.indexOf(f)); if (at.includes(-1)) return saying(`${c.files.find((f, k) => at[k] < 0)} isn\u2019t at the top of this stick any more, so its order can\u2019t be read.`);
-    const known = c.known || {}, base = known[c.files[0]] - at[0], numbers = at.map(k => k + base), wrong = Object.entries(known).filter(([f, n]) => numbers[c.files.indexOf(f)] !== n);
-    if (wrong.length) return saying(`The stick\u2019s order doesn\u2019t match the module (${wrong.map(([f, n]) => `${f} is ${n}, the stick says ${numbers[c.files.indexOf(f)]}`).join('; ')}). Send Claude a photo of this.`);
-    const same = numbers.every((n, k) => n === c.numbers?.[k]); c.numbers = numbers; saying(same ? 'The order was right already. Every sound is where it should be.' : 'Found it. The order is fixed now, so press Put them on this kit again.');
-  } catch (e) { saying(`The stick couldn\u2019t be read (${e.name}).`); }
-}
-
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ zone }));
 hot?.ready ? hot.ready(begin) : begin(hot?.data);
-window.kitBuilder = { get kit() { return kit; }, set kit(k) { kit = k; }, samples, makePlan, makePack, judgeHat, guessZone, Engine, Pedal, Module, Sysex, addSamples, makeSample, decodeAudio, parseAiff, readZip, render, ed, openKit, openPad, applySettings, parseKits, PretendPort, get mod() { return mod; }, get engine() { return engine; }, effective, own, rig, copy, copyMidi, copyTimes, lineUp, cutUp, buildCopy, topOrder, TRIGGER, PAD_TYPES };   // for tinkering in the browser console
+window.kitBuilder = { get kit() { return kit; }, set kit(k) { kit = k; }, samples, makePlan, makePack, judgeHat, guessZone, Engine, Pedal, Module, Sysex, addSamples, makeSample, decodeAudio, parseAiff, readZip, render, ed, openKit, openPad, applySettings, parseKits, PretendPort, get mod() { return mod; }, get engine() { return engine; }, effective, own, rig, copy, copyMidi, copyTimes, lineUp, cutUp, buildCopy, TRIGGER, PAD_TYPES };   // for tinkering in the browser console
 
 }
 </script>
