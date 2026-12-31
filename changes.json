@@ -1,217 +1,512 @@
 {
- "app": 7,
- "id": "hats-3",
- "packs": [
+ "app": 10,
+ "id": "sets-1",
+ "packs": [],
+ "sets": [
   {
-   "name": "real hi-hats",
-   "what": "Recordings of a 14 inch pair. Hit the open bow harder and it goes from barely open to wide open. The edge is always wide open.",
-   "zip": "hats.zip",
-   "save": "DTX700 hats.zip",
-   "first": "002HHCLB",
-   "sounds": "a closed hi-hat, with a harder one straight after it",
-   "count": 15,
-   "rows": [
+   "name": "better hi-hats",
+   "what": "Hit the open bow harder and it goes from tight to wide open. The edge is always wide open. A light foot close no longer cuts the open hat off.",
+   "start": 64,
+   "old": [
+    "001HHCLA",
+    "002HHCLB",
+    "003HHCLC",
+    "004HHLSA",
+    "005HHLSB",
+    "006HHLSC",
+    "007HHQTA",
+    "008HHHFA",
+    "009HHHFB",
+    "010HHOPA",
+    "011HHOPB",
+    "012HHOPC",
+    "013HHFTA",
+    "014HHFTB",
+    "015HHSPA"
+   ],
+   "choices": [
     {
-     "zone": "HHBwCl",
-     "lo": 1,
-     "hi": 60,
-     "wave": 14,
-     "level": 88,
-     "cut": 2
-    },
-    {
-     "zone": "HHBwCl",
-     "lo": 61,
-     "hi": 100,
-     "wave": 0,
-     "level": 88,
-     "cut": 2
-    },
-    {
-     "zone": "HHBwCl",
-     "lo": 101,
-     "hi": 127,
-     "wave": 1,
-     "level": 88,
-     "cut": 2
-    },
-    {
-     "zone": "HHEgCl",
-     "lo": 1,
-     "hi": 60,
-     "wave": 2,
-     "level": 88,
-     "cut": 2
-    },
-    {
-     "zone": "HHEgCl",
-     "lo": 61,
-     "hi": 100,
-     "wave": 3,
-     "level": 88,
-     "cut": 2
-    },
-    {
-     "zone": "HHEgCl",
-     "lo": 101,
-     "hi": 127,
-     "wave": 4,
-     "level": 88,
-     "cut": 2
-    },
-    {
-     "zone": "HHBwOp",
-     "lo": 1,
-     "hi": 70,
-     "wave": 5,
-     "level": 88,
-     "cut": 1
-    },
-    {
-     "zone": "HHBwOp",
-     "lo": 71,
-     "hi": 100,
-     "wave": 6,
-     "level": 88,
-     "cut": 1
-    },
-    {
-     "zone": "HHBwOp",
-     "lo": 101,
-     "hi": 116,
-     "wave": 7,
-     "level": 88,
-     "cut": 1
-    },
-    {
-     "zone": "HHBwOp",
-     "lo": 117,
-     "hi": 127,
-     "wave": 10,
-     "level": 88,
-     "cut": 1
-    },
-    {
-     "zone": "HHEgOp",
-     "lo": 1,
-     "hi": 70,
-     "wave": 8,
-     "level": 88,
-     "cut": 1
-    },
-    {
-     "zone": "HHEgOp",
-     "lo": 71,
-     "hi": 105,
-     "wave": 9,
-     "level": 88,
-     "cut": 1
-    },
-    {
-     "zone": "HHEgOp",
-     "lo": 106,
-     "hi": 127,
-     "wave": 10,
-     "level": 88,
-     "cut": 1
-    },
-    {
-     "zone": "HHFtCl",
-     "lo": 1,
-     "hi": 77,
-     "wave": 11,
-     "level": 76,
-     "cut": 0
-    },
-    {
-     "zone": "HHFtCl",
-     "lo": 78,
-     "hi": 127,
-     "wave": 12,
-     "level": 80,
-     "cut": 2
-    },
-    {
-     "zone": "HHSplsh",
-     "lo": 1,
-     "hi": 127,
-     "wave": 13,
-     "level": 84,
-     "cut": 1
-    }
-   ]
-  },
-  {
-   "name": "stop the dropouts",
-   "kit": "StudioComp",
-   "what": "A light foot close no longer cuts the open hat off. A firm stomp still does.",
-   "settings": [
-    {
-     "name": "Light foot close sound",
-     "at": [
-      16,
-      47,
-      0
+     "name": "1. Paiste Formula 602",
+     "zip": "paiste.zip",
+     "files": [
+      "PAIST01",
+      "PAIST02",
+      "PAIST03",
+      "PAIST04",
+      "PAIST05",
+      "PAIST06",
+      "PAIST07",
+      "PAIST08",
+      "PAIST09",
+      "PAIST10",
+      "PAIST11",
+      "PAIST12",
+      "PAIST13",
+      "PAIST14",
+      "PAIST15",
+      "PAIST16",
+      "PAIST17",
+      "PAIST18",
+      "PAIST19"
      ],
-     "bytes": {
-      "0": 124,
-      "1": 6,
-      "2": 41,
-      "3": 80,
-      "4": 36,
-      "5": 35,
-      "6": 64,
-      "7": 127,
-      "8": 19,
-      "9": 37,
-      "10": 60,
-      "11": 0,
-      "12": 64,
-      "13": 64,
-      "14": 64,
-      "15": 62,
-      "16": 64,
-      "17": 0,
-      "18": 1,
-      "19": 0,
-      "20": 0,
-      "21": 4,
-      "22": 0,
-      "23": 0,
-      "24": 0,
-      "25": 0
-     }
+     "rows": [
+      {
+       "zone": "HHBwCl",
+       "lo": 1,
+       "hi": 45,
+       "wave": 0,
+       "level": 92,
+       "cut": 2
+      },
+      {
+       "zone": "HHBwCl",
+       "lo": 46,
+       "hi": 80,
+       "wave": 1,
+       "level": 92,
+       "cut": 2
+      },
+      {
+       "zone": "HHBwCl",
+       "lo": 81,
+       "hi": 108,
+       "wave": 2,
+       "level": 92,
+       "cut": 2
+      },
+      {
+       "zone": "HHBwCl",
+       "lo": 109,
+       "hi": 127,
+       "wave": 3,
+       "level": 92,
+       "cut": 2
+      },
+      {
+       "zone": "HHEgCl",
+       "lo": 1,
+       "hi": 45,
+       "wave": 4,
+       "level": 96,
+       "cut": 2
+      },
+      {
+       "zone": "HHEgCl",
+       "lo": 46,
+       "hi": 80,
+       "wave": 5,
+       "level": 96,
+       "cut": 2
+      },
+      {
+       "zone": "HHEgCl",
+       "lo": 81,
+       "hi": 108,
+       "wave": 6,
+       "level": 96,
+       "cut": 2
+      },
+      {
+       "zone": "HHEgCl",
+       "lo": 109,
+       "hi": 127,
+       "wave": 7,
+       "level": 96,
+       "cut": 2
+      },
+      {
+       "zone": "HHBwOp",
+       "lo": 1,
+       "hi": 45,
+       "wave": 8,
+       "level": 92,
+       "cut": 1
+      },
+      {
+       "zone": "HHBwOp",
+       "lo": 46,
+       "hi": 80,
+       "wave": 9,
+       "level": 92,
+       "cut": 1
+      },
+      {
+       "zone": "HHBwOp",
+       "lo": 81,
+       "hi": 108,
+       "wave": 10,
+       "level": 92,
+       "cut": 1
+      },
+      {
+       "zone": "HHBwOp",
+       "lo": 109,
+       "hi": 127,
+       "wave": 11,
+       "level": 92,
+       "cut": 1
+      },
+      {
+       "zone": "HHEgOp",
+       "lo": 1,
+       "hi": 45,
+       "wave": 12,
+       "level": 96,
+       "cut": 1
+      },
+      {
+       "zone": "HHEgOp",
+       "lo": 46,
+       "hi": 80,
+       "wave": 13,
+       "level": 96,
+       "cut": 1
+      },
+      {
+       "zone": "HHEgOp",
+       "lo": 81,
+       "hi": 108,
+       "wave": 14,
+       "level": 96,
+       "cut": 1
+      },
+      {
+       "zone": "HHEgOp",
+       "lo": 109,
+       "hi": 127,
+       "wave": 15,
+       "level": 96,
+       "cut": 1
+      },
+      {
+       "zone": "HHFtCl",
+       "lo": 1,
+       "hi": 77,
+       "wave": 16,
+       "level": 72,
+       "cut": 0
+      },
+      {
+       "zone": "HHFtCl",
+       "lo": 78,
+       "hi": 127,
+       "wave": 17,
+       "level": 72,
+       "cut": 2
+      },
+      {
+       "zone": "HHSplsh",
+       "lo": 1,
+       "hi": 127,
+       "wave": 18,
+       "level": 74,
+       "cut": 1
+      }
+     ]
     },
     {
-     "name": "Firm foot close",
-     "at": [
-      16,
-      31,
-      0
+     "name": "2. Studio rock, Sabian and Zildjian A",
+     "zip": "rock.zip",
+     "files": [
+      "ROCKH01",
+      "ROCKH02",
+      "ROCKH03",
+      "ROCKH04",
+      "ROCKH05",
+      "ROCKH06",
+      "ROCKH07",
+      "ROCKH08",
+      "ROCKH09",
+      "ROCKH10",
+      "ROCKH11",
+      "ROCKH12",
+      "ROCKH13",
+      "ROCKH14",
+      "ROCKH15",
+      "ROCKH16"
      ],
-     "bytes": {
-      "19": 2
-     }
+     "rows": [
+      {
+       "zone": "HHBwCl",
+       "lo": 1,
+       "hi": 60,
+       "wave": 0,
+       "level": 92,
+       "cut": 2
+      },
+      {
+       "zone": "HHBwCl",
+       "lo": 61,
+       "hi": 100,
+       "wave": 1,
+       "level": 92,
+       "cut": 2
+      },
+      {
+       "zone": "HHBwCl",
+       "lo": 101,
+       "hi": 127,
+       "wave": 2,
+       "level": 92,
+       "cut": 2
+      },
+      {
+       "zone": "HHEgCl",
+       "lo": 1,
+       "hi": 60,
+       "wave": 3,
+       "level": 96,
+       "cut": 2
+      },
+      {
+       "zone": "HHEgCl",
+       "lo": 61,
+       "hi": 100,
+       "wave": 4,
+       "level": 96,
+       "cut": 2
+      },
+      {
+       "zone": "HHEgCl",
+       "lo": 101,
+       "hi": 127,
+       "wave": 5,
+       "level": 96,
+       "cut": 2
+      },
+      {
+       "zone": "HHBwOp",
+       "lo": 1,
+       "hi": 45,
+       "wave": 6,
+       "level": 92,
+       "cut": 1
+      },
+      {
+       "zone": "HHBwOp",
+       "lo": 46,
+       "hi": 80,
+       "wave": 7,
+       "level": 92,
+       "cut": 1
+      },
+      {
+       "zone": "HHBwOp",
+       "lo": 81,
+       "hi": 108,
+       "wave": 8,
+       "level": 92,
+       "cut": 1
+      },
+      {
+       "zone": "HHBwOp",
+       "lo": 109,
+       "hi": 127,
+       "wave": 9,
+       "level": 92,
+       "cut": 1
+      },
+      {
+       "zone": "HHEgOp",
+       "lo": 1,
+       "hi": 60,
+       "wave": 10,
+       "level": 96,
+       "cut": 1
+      },
+      {
+       "zone": "HHEgOp",
+       "lo": 61,
+       "hi": 100,
+       "wave": 11,
+       "level": 96,
+       "cut": 1
+      },
+      {
+       "zone": "HHEgOp",
+       "lo": 101,
+       "hi": 127,
+       "wave": 12,
+       "level": 96,
+       "cut": 1
+      },
+      {
+       "zone": "HHFtCl",
+       "lo": 1,
+       "hi": 77,
+       "wave": 13,
+       "level": 60,
+       "cut": 0
+      },
+      {
+       "zone": "HHFtCl",
+       "lo": 78,
+       "hi": 127,
+       "wave": 14,
+       "level": 60,
+       "cut": 2
+      },
+      {
+       "zone": "HHSplsh",
+       "lo": 1,
+       "hi": 127,
+       "wave": 15,
+       "level": 74,
+       "cut": 1
+      }
+     ]
     },
     {
-     "name": "Foot close strengths",
-     "at": [
-      22,
-      0,
-      0
+     "name": "3. Jazz",
+     "zip": "jazz.zip",
+     "files": [
+      "JAZZH01",
+      "JAZZH02",
+      "JAZZH03",
+      "JAZZH04",
+      "JAZZH05",
+      "JAZZH06",
+      "JAZZH07",
+      "JAZZH08",
+      "JAZZH09",
+      "JAZZH10",
+      "JAZZH11",
+      "JAZZH12",
+      "JAZZH13",
+      "JAZZH14",
+      "JAZZH15",
+      "JAZZH16"
      ],
-     "bytes": {
-      "1048": 0,
-      "1049": 0,
-      "1050": 9,
-      "1051": 60,
-      "1052": 3,
-      "1053": 0,
-      "1054": 77,
-      "1055": 0,
-      "1045": 78,
-      "1046": 127
-     }
+     "rows": [
+      {
+       "zone": "HHBwCl",
+       "lo": 1,
+       "hi": 60,
+       "wave": 0,
+       "level": 92,
+       "cut": 2
+      },
+      {
+       "zone": "HHBwCl",
+       "lo": 61,
+       "hi": 100,
+       "wave": 1,
+       "level": 92,
+       "cut": 2
+      },
+      {
+       "zone": "HHBwCl",
+       "lo": 101,
+       "hi": 127,
+       "wave": 2,
+       "level": 92,
+       "cut": 2
+      },
+      {
+       "zone": "HHEgCl",
+       "lo": 1,
+       "hi": 60,
+       "wave": 3,
+       "level": 96,
+       "cut": 2
+      },
+      {
+       "zone": "HHEgCl",
+       "lo": 61,
+       "hi": 100,
+       "wave": 4,
+       "level": 96,
+       "cut": 2
+      },
+      {
+       "zone": "HHEgCl",
+       "lo": 101,
+       "hi": 127,
+       "wave": 5,
+       "level": 96,
+       "cut": 2
+      },
+      {
+       "zone": "HHBwOp",
+       "lo": 1,
+       "hi": 45,
+       "wave": 6,
+       "level": 92,
+       "cut": 1
+      },
+      {
+       "zone": "HHBwOp",
+       "lo": 46,
+       "hi": 80,
+       "wave": 7,
+       "level": 92,
+       "cut": 1
+      },
+      {
+       "zone": "HHBwOp",
+       "lo": 81,
+       "hi": 108,
+       "wave": 8,
+       "level": 92,
+       "cut": 1
+      },
+      {
+       "zone": "HHBwOp",
+       "lo": 109,
+       "hi": 127,
+       "wave": 9,
+       "level": 92,
+       "cut": 1
+      },
+      {
+       "zone": "HHEgOp",
+       "lo": 1,
+       "hi": 60,
+       "wave": 10,
+       "level": 96,
+       "cut": 1
+      },
+      {
+       "zone": "HHEgOp",
+       "lo": 61,
+       "hi": 100,
+       "wave": 11,
+       "level": 96,
+       "cut": 1
+      },
+      {
+       "zone": "HHEgOp",
+       "lo": 101,
+       "hi": 127,
+       "wave": 12,
+       "level": 96,
+       "cut": 1
+      },
+      {
+       "zone": "HHFtCl",
+       "lo": 1,
+       "hi": 77,
+       "wave": 13,
+       "level": 72,
+       "cut": 0
+      },
+      {
+       "zone": "HHFtCl",
+       "lo": 78,
+       "hi": 127,
+       "wave": 14,
+       "level": 72,
+       "cut": 2
+      },
+      {
+       "zone": "HHSplsh",
+       "lo": 1,
+       "hi": 127,
+       "wave": 15,
+       "level": 80,
+       "cut": 1
+      }
+     ]
     }
    ]
   }
