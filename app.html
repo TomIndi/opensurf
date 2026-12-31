@@ -1703,7 +1703,7 @@ addEventListener('resize', () => { if ($('#codes').open) drawCodes(); });
 /* ---- changes sent by Claude ----
    A small public file lists ready-made changes. The page looks for a new one every half minute
    while it's open, and nothing goes on the drums until you press the button. */
-const APP = 18, PROJECT = 'TomIndi/opensurf', BRANCH = 'dtx700', RAW = `https://raw.githubusercontent.com/${PROJECT}/`, sent = { packs: [], id: '', app: 0, on: '', misses: 0, says: '', at: '', from: window.dtxLive || `${RAW}${BRANCH}/`, asked: 0 };
+const APP = 19, PROJECT = 'TomIndi/opensurf', BRANCH = 'dtx700', RAW = `https://raw.githubusercontent.com/${PROJECT}/`, sent = { packs: [], id: '', app: 0, on: '', misses: 0, says: '', at: '', from: window.dtxLive || `${RAW}${BRANCH}/`, asked: 0 };
 async function lookForChanges() {
   sent.asked = Date.now(); let at = '';
   try { const r = await fetch(`https://api.github.com/repos/${PROJECT}/commits/${BRANCH}?${Date.now()}`, { headers: { Accept: 'application/vnd.github.sha' }, cache: 'no-store' }); at = r.ok ? (await r.text()).trim() : ''; if (!/^[0-9a-f]{40}$/.test(at)) at = ''; } catch (e) { /* fall back to the branch, which can be five minutes behind */ }
@@ -2178,9 +2178,20 @@ function cutUp(ch, fit, stereo) {
   }
   return out;
 }
+// The note a drum rings at, from its hardest hit: the strongest steady tone in the first half second.
+function ringsAt(c) {
+  const x = c.ch[0], a = 1323, n = Math.min(x.length - a, 22050); if (n < 4410) return 0; let best = 0, at = 0;
+  for (let f = 40; f < 300; f *= 1.006) { let re = 0, im = 0; for (let i = 0; i < n; i += 8) { const w = (.5 - .5 * Math.cos(2 * Math.PI * i / n)) * x[a + i], p = 2 * Math.PI * f * i / RATE; re += w * Math.cos(p); im += w * Math.sin(p); } const m = re * re + im * im; if (m > best) { best = m; at = f; } }
+  return at;
+}
+// Drum software often answers to a second floor tom that's really the first one again. The extra tom has to be lower, so unless the
+// recording has a tom that is, it's the low tom tuned down.
+const EXTRA = -TOM_STEP, reallyLower = (low, extra) => { const a = ringsAt(low), b = ringsAt(extra); return a && b && 1200 * Math.log2(b / a) < -150; };
+const lowerExtra = c => { const low = c.rows.filter(r => r.zone === 'Tom3Hd'); return c.pitched || !low.length ? c.rows : [...c.rows.filter(r => r.zone !== 'Pad11Hd'), ...low.map(r => ({ ...r, zone: 'Pad11Hd', tune: EXTRA, pan: r.pan === 64 ? 64 : Math.min(127, r.pan + 12) }))]; };
 // Keeps the drums as loud against each other as they were, and lets the module's own response do soft and hard.
 function buildCopy(cuts, prefix) {
   const zones = {}, waves = [], rows = [], shares = {}, made = [], stereoPan = (p, by) => p === 64 && !by ? 64 : Math.max(1, Math.min(127, p + by)); for (const c of cuts) if (!c.missing) (zones[c.zone] = zones[c.zone] || []).push(c);
+  if (zones.Tom3Hd && zones.Pad11Hd && !reallyLower(zones.Tom3Hd.at(-1), zones.Pad11Hd.at(-1))) delete zones.Pad11Hd;
   for (const list of Object.values(zones)) { const hard = list.at(-1).loud; for (const c of list) c.gain = Math.min(12, Math.max(.4, hard / c.loud)); }
   const G = .89 / Math.max(1e-6, ...Object.values(zones).flat().map(c => c.peak * c.gain));
   for (const [zone] of PARTS) (zones[zone] || []).forEach((c, k, list) => { waves.push({ name: `${prefix}${String(waves.length + 1).padStart(2, '0')}`, c, gain: c.gain * G }); rows.push({ zone, lo: k ? list[k - 1].hi + 1 : 1, hi: k === list.length - 1 ? 127 : c.hi, wave: waves.length - 1, level: 100, cut: c.cut, fx: [0, 0, 0], pan: list.at(-1).pan }); });
@@ -2226,7 +2237,7 @@ async function copyWrite(aside) {
     else for await (const name of dir.keys()) if (new RegExp(`^${prefixOf(copy.name)}\\d\\d\\.WAV$`, 'i').test(name)) await dir.removeEntry(name);
     const files = copyFiles(); let k = 0; for (const f of files) { copySay(`Writing ${++k} of ${files.length}. Keep the stick in.`, [k, files.length]); await putFile(dir, f.name, f.data); }
     const there = await topNames(dir), names = files.map(f => f.name.slice(0, -4)); if (!names.every(n => there.includes(n))) throw new Error('some files didn\u2019t arrive');
-    copy.saved = { name: copy.name, files: names, rows: copy.built.rows, shares: copy.built.shares }; try { localStorage.setItem('dtx700-copy', JSON.stringify(copy.saved)); } catch (e) { /* only needed after a refresh */ }
+    copy.saved = { name: copy.name, files: names, rows: copy.built.rows, shares: copy.built.shares, pitched: true }; try { localStorage.setItem('dtx700-copy', JSON.stringify(copy.saved)); } catch (e) { /* only needed after a refresh */ }
     copy.say = `Finished. All ${files.length} are on the stick. Eject it in Windows, then put it in the module.`; copy.good = copy.wrote = true; copy.bar = null;
   } catch (e) { copy.bar = null; copy.say = `That didn\u2019t finish: ${e.message}. Nothing\u2019s lost. Try again.`; }
   copy.busy = false; renderCopy();
@@ -2242,7 +2253,7 @@ async function setAside(dir, which, tick) {
 async function copyOn() {
   const c = copy.saved, n = Math.round(+$('#copyfirst')?.value) || 0; if (!c || !real()) return; at('on'); if (n < 1 || n + c.files.length - 1 > 500) return copySay(`Type the number the module shows in front of ${c.files[0]}.`);
   const numbers = c.files.map((f, k) => n + k);        // written one after another onto a clear stick, they go in one after another copy.first = n; clearTimeout(scratch.tidy); await tidyScratch();
-  await job('Putting the kit on.', async () => { const ok = await mod.putKit(c.rows, numbers, c.shares, (d, t) => copySay(`Putting the kit on, ${d} of ${t}.`, [d, t])); if (ok) await mod.rename(c.name.slice(0, 12)); await openKit(); copy.bar = null; copy.good = copy.isOn = !!ok; copy.say = ok ? 'It\u2019s on. Play it, then press STORE on the module to keep it.' : 'The module didn\u2019t take all of it. Turn its dial to another kit and back, then try again.'; return copy.say; }); renderCopy();
+  await job('Putting the kit on.', async () => { const ok = await mod.putKit(lowerExtra(c), numbers, c.shares, (d, t) => copySay(`Putting the kit on, ${d} of ${t}.`, [d, t])); if (ok) await mod.rename(c.name.slice(0, 12)); await openKit(); copy.bar = null; copy.good = copy.isOn = !!ok; copy.say = ok ? 'It\u2019s on, with the extra tom lower than the low tom and Crash 2 as a second crash. Play it, then press STORE on the module to keep it.' : 'The module didn\u2019t take all of it. Turn its dial to another kit and back, then try again.'; return copy.say; }); renderCopy();
 }
 
 function renderCopy() {
